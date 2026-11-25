@@ -12,9 +12,18 @@ Process details live in `CONTRIBUTING.md`; this file is the short version a codi
 ## Scope
 - One change, one subsystem. If a fix needs another subsystem, say so and stop instead of expanding scope.
 
-## Design pages
-- `docs/` holds one page per externally visible subsystem (`cli`, `web-integration`, `release-checklist`).
-  A behaviour change updates its page in the same commit, and pages link to source paths, not to line numbers.
+## Design pages, standards, lessons
+- `docs/subsystems/` has one page per subsystem: responsibilities, boundaries, source map,
+  invariants, verification, change log. A behaviour change updates that page **in the same commit**.
+  Read the page before editing the subsystem; gate 18 fails when a page points at a missing path,
+  when a page is unlisted, or when a crate, app or package has no page.
+- `docs/code-standards.md` holds hard rules, each with the incident behind it. Do not add a rule
+  without evidence, and do not remove a qualifier (for example "Windows is implemented but not
+  verified on hardware") without the run that justifies it.
+- `docs/LESSONS.md` records what broke. Add one entry per incident with the evidence and a
+  `Seen:` count; the third independent occurrence is promoted into `docs/code-standards.md`.
+- Gate on the artefact, not on a display signal: a webview snapshot or screenshot is not
+  evidence about a produced PDF.
 
 ## Repository
 - Rust workspace: `crates/*`, `plugins/*`, `apps/*` (`apps/desktop` is excluded and built with pnpm).

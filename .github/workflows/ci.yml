@@ -55,7 +55,7 @@ jobs:
       # The shipped binary links SQLite statically; compile that feature set.
       - run: cargo check -p printkit --features release
       - run: cargo deny check
-      # Gates 0-17. A skipped gate never counts as a pass.
+      # Gates 0-18. A skipped gate never counts as a pass.
       - run: bash scripts/gates.sh
       - name: Cargo SBOM notices freshness
         run: |
@@ -64,7 +64,7 @@ jobs:
             --all-features --target all --override-filename .ci-sbom --quiet >/dev/null
           python3 scripts/gen-notices.py --check-cargo \
             --sbom apps/printkit/.ci-sbom.json
-      # gates.sh is the single definition of gates 0-17: it already runs the
+      # gates.sh is the single definition of gates 0-18: it already runs the
       # geometry, render-fidelity, pairing, lock-race and URL-fetch checks, so
       # repeating them here would only hide which script actually failed.
 

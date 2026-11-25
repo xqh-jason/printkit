@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Local gates 0-17. Gates whose inputs do not exist yet print `skip`; skip never
+# Local gates 0-18. Gates whose inputs do not exist yet print `skip`; skip never
 # counts as a pass. Never use `! grep`: `set -e` exempts commands whose status is
 # inverted, which turns a gate into a no-op. Collect output first, then test it.
 SKIPS=()
@@ -342,6 +342,11 @@ bash tests/scripts/plugins_jsonl_retention.sh
 bash tests/scripts/plugins_fail_open_e2e.sh
 bash tests/scripts/template_e2e.sh
 bash tests/scripts/s2_absence_e2e.sh
+
+# 18. Design pages: one page per subsystem, every path it names exists, every
+#     workspace unit is owned by a page. A page that outlives its code is the
+#     drift this gate exists to catch.
+python3 scripts/check-design-pages.py
 
 allowed='^(gate 0: skip \(nightly toolchain not installed\)|gate 5a: skip \(schema/ not generated\)|gate 5d: skip \(packages/i18n not created\)|gate 6: skip printkit-(store|protocol|schema) \(not created yet\)|gate 10: skip \(no package declares a full feature\))$'
 for s in ${SKIPS[@]+"${SKIPS[@]}"}; do

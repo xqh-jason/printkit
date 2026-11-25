@@ -1,0 +1,121 @@
+# Lessons
+
+What broke, why, and what now prevents it. Newest first.
+
+Rules: one entry per incident or per pattern. Each entry states the rule, the
+why, and the evidence (commit, gate, or file). `Seen: N` counts independent
+occurrences — the same mistake found again in a different subsystem increments
+it. When `Seen` reaches 3, the rule is promoted into `docs/code-standards.md`
+and the entry gains a `Promoted:` line pointing at the rule.
+
+This file is not a changelog. A commit that is merely interesting stays in git;
+only a lesson that should change future behaviour belongs here.
+
+---
+
+## 2026-11-24 — A plausible fix can be the wrong oracle
+
+**Rule:** do not gate PDF content on a screenshot, a snapshot or any signal from
+the display compositor. Gate on the artefact you ship.
+
+**Why:** `createPDF` paints the render tree, not the on-screen compositor. A
+snapshot can be non-white while the PDF is blank, and the reverse. A pixel check
+added one day was removed the next because it retried a white snapshot until the
+render budget expired and reported `E_TIMEOUT` instead of the real state.
+
+**Evidence:** `4107bb1` added corner sampling of a `WKWebView` snapshot;
+`7d32048` removed the guard and fixed the actual cause (SVG page background
+emitted as a data-URI `<img>`, which WebKit exported blank) by writing inline
+vector markup.
+
+**Seen:** 2 (the original white-page report, then the guard's own false
+`E_TIMEOUT`). **Promoted:** C23 and `docs/subsystems/render.md`.
+
+---
+
+## 2026-11-24 — Headless macOS reverse DNS stalls a fixture server
+
+**Rule:** a test fixture server must not depend on `socket.getfqdn()`.
+
+**Why:** CPython's `http.server` resolves its own hostname between `bind()` and
+`listen()`. On macOS 15+ local-network privacy can stall that lookup for about
+35 seconds, so the socket is bound but not listening and the readiness probe
+sees `ECONNREFUSED`. The Intel runner failed a gate that had nothing to do with
+the change.
+
+**Evidence:** commit `68af28b`; the replacement is
+`tests/scripts/http_fixture_server.py`, which patches the lookup before starting
+the server and prints the server's own output when it fails.
+
+**Seen:** 1. **Promoted:** no gate yet; the script is the fix.
+
+---
+
+## 2026-11-24 — A shell gate can pass by being a no-op
+
+**Rule:** never write `! grep` under `set -e`; collect output, then test it.
+Check both directions of a whitelist rule. Do not pipe `cargo tree` into
+`grep -q` under `pipefail`.
+
+**Why:** three distinct ways the gate script reported success without checking:
+`set -e` exempts an inverted command status (gate is a no-op), two chained
+`grep -v` filters are OR rather than AND (the one allowed exception goes
+unchecked), and `grep -q` closing the pipe makes the upstream exit 141 while
+`pipefail` hides the match. Each was reproduced before it was fixed.
+
+**Evidence:** architecture page rev 9 and rev 10; the current gate 1 is two
+checks, gate 6 uses `tree_has` over a herestring.
+
+**Seen:** 3 (gate 1 no-op, `cargo metadata` no-op, gate 6 SIGPIPE — plus the
+AND/OR case). **Promoted:** C7, C8, C9, C10.
+
+---
+
+## 2026-11-23 — A timing assertion is not a synchronisation point
+
+**Rule:** never assert a race outcome by assuming the other side already ran.
+
+**Why:** the hook-drop test measured `drop()` and assumed the worker had
+dequeued the hook. On a loaded runner the timeout expired before dequeue, so a
+correct implementation looked broken. The fixed test proves the join instead of
+timing it.
+
+**Evidence:** commit `9ea2c78` ("test: prove hook drop joins a started worker").
+
+**Seen:** 1. **Promoted:** C6.
+
+---
+
+## 2026-11-23 — Quitting the window is not the only exit
+
+**Rule:** every long-lived process must die on `SIGTERM` and `SIGINT`, not just
+on the UI event that usually ends it.
+
+**Why:** Tauri's `ExitRequested` fires for UI quits only. A direct termination
+signal killed the shell while the sidecar kept the port, the data directory and
+the single-instance lock. The next start then failed with `E_ALREADY_RUNNING`
+for a service nobody could see.
+
+**Evidence:** commit `9ea2c78` ("fix(desktop): stop the sidecar on SIGTERM and
+SIGINT"); regression probe `tests/scripts/desktop_orphan_probe.sh`.
+
+**Seen:** 1. **Promoted:** no rule yet; `tests/scripts/desktop_orphan_probe.sh`
+and `tests/scripts/signal_shutdown.sh` are the checks.
+
+---
+
+## 2026-11-23 — CI green is not device green
+
+**Rule:** describe Windows printing as implemented and unverified until a
+hardware run exists, and keep that qualifier in the crate description, the CI
+comment and the CLI page.
+
+**Why:** the Windows job compiles `platform-win` and runs pure unit tests; it
+has no WebView2 runtime and no printer. A green check is a compile and logic
+claim, nothing more. Losing the qualifier turns a build result into a support
+promise.
+
+**Evidence:** `windows` job in `.github/workflows/ci.yml`;
+`crates/platform-win/Cargo.toml` description.
+
+**Seen:** 1. **Promoted:** C3.

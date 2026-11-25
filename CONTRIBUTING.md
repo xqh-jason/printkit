@@ -39,14 +39,15 @@ cargo test --workspace --all-features
 For the local service and desktop app inner loop, use the one-command wrapper:
 `./scripts/dev.sh help` (`setup`, `serve`, `desktop`, `stop`).
 
-The local gate script runs checks 0-17: formatting (nightly), raster and
+The local gate script runs checks 0-18: formatting (nightly), raster and
 loopback bans, CJK/hygiene, `cargo deny`, generated schema/font/i18n artefacts,
 dependency graph and bin/license/lint/dependency-coordinate rules, a
 printer-free PDF and trace chain, the feature matrix, geometry and table
 pagination, the pairing/WebSocket-limit/URL-fetch service e2e, a rustdoc pass
 (`-D warnings -D missing_docs`, so an undocumented public item or a broken
-intra-doc link fails the gate), and the plugin behaviour e2e (core-only,
-concurrency, JSONL retention, fail-open, plus S2 absence regressions).
+intra-doc link fails the gate), the plugin behaviour e2e (core-only,
+concurrency, JSONL retention, fail-open, plus S2 absence regressions), and the
+design-page check (one page per subsystem, every path it names exists).
 
 ```sh
 bash scripts/gates.sh
@@ -63,6 +64,26 @@ separate job gated by the repository variable `PRINTKIT_GUI_E2E=true` on a
 GUI-capable runner: unset means the job is skipped (gray), never a pass; when
 enabled, a missing GUI session or required tool fails the job instead of
 skipping.
+
+## Design pages, standards and lessons
+
+Three documents carry the reasoning that does not fit in code:
+
+- `docs/subsystems/` has one page per subsystem: responsibilities, boundaries,
+  source map, invariants, verification commands and a change log. Changing
+  behaviour updates the page for that subsystem in the same commit. Gate 18
+  fails when a page names a path that does not exist, when a page is missing
+  from the index, or when a crate/app/package has no page.
+- `docs/code-standards.md` holds the hard rules, each with the incident that
+  produced it. A rule without evidence is a preference and does not belong
+  there.
+- `docs/LESSONS.md` records what broke and why. One entry per incident, with a
+  `Seen:` count and the evidence (commit, gate, file). When the same mistake is
+  found three times, the rule moves into `docs/code-standards.md` and the entry
+  names the rule that now enforces it.
+
+A fix that leaves no entry in one of these is acceptable only when it is a
+one-line typo; anything that changed how we work needs a line.
 
 ## Generated files
 
@@ -242,6 +263,21 @@ bash tests/scripts/s16_accept.sh --build-only
 - Keep each commit focused on one capability; do not mix refactors with
   behaviour changes.
 - Write English commit messages without step or milestone identifiers.
+- A commit body carries its evidence, in this shape:
+
+  ```text
+  <type>(<scope>): <subject>
+
+  Why: <the problem, one or two lines>
+
+  Run (<machine>): <suites and files> <passed>/<total>; every red not in the
+  base run is named. Gates: <n> skipped <or "0 skips">.
+  Not run: <hardware, GUI, other OS>. <or "none">
+  Design page: docs/subsystems/<page>.md <or "n/a, no behaviour change">
+  ```
+
+  A commit that cannot name its evidence says `Not run: everything` rather than
+  implying a green run.
 - Run the gates before opening a pull request and paste the commands you ran
   into the description.
 - Explain what changed, why, and how it was verified. Link the issue when one

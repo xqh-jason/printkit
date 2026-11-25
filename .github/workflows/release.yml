@@ -48,7 +48,7 @@ jobs:
       - run: cargo check --workspace --all-targets
       - run: cargo check -p printkit --features release
       - run: cargo hack check --workspace --feature-powerset --depth 1
-      # gates 0-17 already cover pairing, WS handshake, URL fetch, lock race,
+      # gates 0-18 already cover pairing, WS handshake, URL fetch, lock race,
       # idle policy, geometry and render fidelity.
       - run: bash scripts/gates.sh
       - name: MSRV 1.89

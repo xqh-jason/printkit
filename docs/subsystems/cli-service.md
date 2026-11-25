@@ -1,0 +1,83 @@
+# cli-service
+
+The single binary: headless subcommands, the loopback HTTP/WebSocket service,
+the admin API and preview ownership.
+
+Owner paths: `apps/printkit`, `crates/facade`.
+
+## Responsibilities
+
+- Parse and dispatch every subcommand: `pdf`, `print`, `serve`, `preview`,
+  `printers`, `papers`, `raw`, `doctor`, `logs`, `stats`, `config`, `plugin`,
+  `origin`, `schema`, `version`.
+- Run the loopback service: WebSocket protocol dispatch, multipart batch
+  upload, admin routes, pairing code and sessions, preview lifecycle.
+- Own the single-instance rule for `serve` and `preview` through `serve.lock`
+  in the data directory.
+- Build the runtime configuration from CLI overrides, environment, config file
+  and database, in that precedence order, and report the winning source.
+- Map internal errors to exit codes and to structured JSON on `--json`.
+
+## Boundaries
+
+- No platform choice and no rendering logic: `facade` picks the implementation,
+  `engine` orchestrates. Subcommand modules translate arguments and print
+  results.
+- Never bind anything except loopback. Gate 2 fails `0.0.0.0` in code; the
+  origin check is not optional.
+- `pdf` must never require a printer. Gate 9 runs it with no printer attached
+  and builds the binary the later gates use.
+- `logs` and `stats` read local files and the local database directly; they
+  must work with the service stopped.
+
+## Source map
+
+| Path | Behaviour |
+|---|---|
+| `apps/printkit/src/main.rs` | Argument parsing, dispatch, exit codes |
+| `apps/printkit/src/cmd/*.rs` | One module per subcommand |
+| `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
+| `apps/printkit/src/service/mod.rs` | `AppState`, router, wiring of store/engine/trace |
+| `apps/printkit/src/service/ws.rs` | Frame handling, dispatch to engine methods, job events |
+| `apps/printkit/src/service/admin.rs` | Pairing, sessions, origins, tokens, job control |
+| `apps/printkit/src/service/lock.rs` | `ServeLock`, inode guard, admin token, cookie and CSRF helpers |
+| `apps/printkit/src/service/plugins.rs` | Plugin admin API, enable/disable, leases, gated sink |
+| `apps/printkit/src/service/print_batch.rs` | `POST /print/batch` multipart receive |
+| `apps/printkit/src/service/observability.rs` | Trace subscribe/tail, logs export |
+| `apps/printkit/src/service/records.rs` | Records HTTP views and CSV |
+| `apps/printkit/src/service/preview.rs` | `PreviewManager`, window ownership |
+| `crates/facade/src/lib.rs` | The only crate that picks `platform-mac` or `platform-win` |
+
+## Invariants
+
+- Two processes never serve the same data directory and port: the lock file
+  plus inode check makes the second start fail with `E_ALREADY_RUNNING` and
+  print the live port. `preview` forwards to the running instance instead of
+  opening a second one.
+- Admin routes require a session cookie and a CSRF header; a request that is
+  only authenticated is not enough for a state change.
+- Batch uploads are capped and streamed to a temporary location; the service
+  never buffers an entire multipart body in memory.
+- A document-triggered error produces a protocol error envelope with a stable
+  code, never a panic or a dropped socket.
+- Graceful shutdown stops accepting, drains jobs, closes previews and releases
+  the lock. `SIGTERM` and `SIGINT` both take that path.
+
+## Verification
+
+```sh
+cargo test --workspace --all-features
+bash scripts/gates.sh          # 9, 9b, 9c, 9d, 11, 15, 17
+bash tests/scripts/pairing_e2e.sh
+bash tests/scripts/ws_handshake_limits.sh
+bash tests/scripts/ws_idle_limits.sh
+bash tests/scripts/signal_shutdown.sh
+```
+
+The CLI is documented for users in `docs/cli.md`; this page describes the
+internals. When a subcommand's behaviour changes, update both pages.
+
+## Change log
+
+- 2026-11-25: page created. Configuration precedence and the lock/inode rule
+  recorded from `config.rs` and `service/lock.rs`.
