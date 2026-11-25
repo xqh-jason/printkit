@@ -4,9 +4,20 @@ What broke, why, and what now prevents it. Newest first.
 
 Rules: one entry per incident or per pattern. Each entry states the rule, the
 why, and the evidence (commit, gate, or file). `Seen: N` counts independent
-occurrences — the same mistake found again in a different subsystem increments
-it. When `Seen` reaches 3, the rule is promoted into `docs/code-standards.md`
-and the entry gains a `Promoted:` line pointing at the rule.
+occurrences — the same mistake found again in another subsystem increments it.
+
+There are two promotion paths, and the `Promoted:` line says which one applied:
+
+- **A new class of mistake** waits for the third independent occurrence, then
+  becomes a rule in `docs/code-standards.md`, and the entry gets
+  `Promoted: <rule>`. Entries still at `Seen: 1` or `2` without a `Promoted:`
+  line are not promoted yet.
+- **A variant of a rule that already exists** is promoted immediately, by
+  extending that rule and its evidence, so a `Seen: 1` entry can already carry
+  `Promoted:`. Extending a rule is preferred over minting a new rule number.
+- **Early promotion** is allowed when the incident shows that waiting would keep
+  a harmful behaviour in place (a check that returns the wrong error, not one
+  that merely misses a case). The entry then says `Promoted (early):` and why.
 
 This file is not a changelog. A commit that is merely interesting stays in git;
 only a lesson that should change future behaviour belongs here.
@@ -49,7 +60,8 @@ emitted as a data-URI `<img>`, which WebKit exported blank) by writing inline
 vector markup.
 
 **Seen:** 2 (the original white-page report, then the guard's own false
-`E_TIMEOUT`). **Promoted:** C23 and `docs/subsystems/render.md`.
+`E_TIMEOUT`). **Promoted (early):** C23 — the guard did not merely miss a case,
+it produced a wrong error, so a third occurrence was not worth waiting for.
 
 ---
 
