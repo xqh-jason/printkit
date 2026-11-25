@@ -65,10 +65,13 @@ two separate directions: raster outside `gdi.rs`, then an unmarked raster line
 inside it.
 Evidence: gate 1; architecture page rev 10.
 
-**C10. Check the direction you actually mean.** The schema rule forbids
-`core`/`render`/`engine`/`protocol` depending on `crates/schema`; the reverse
-edge is legitimate and would make the gate red from day one.
-Evidence: architecture page rev 10.
+**C10. Check the direction you actually mean, and match on boundaries.** The
+schema rule forbids `core`/`render`/`engine`/`protocol` depending on
+`crates/schema`; the reverse edge is legitimate and would make the gate red from
+day one. The same applies to string matchers: a substring check lets
+`crates/platform` be satisfied by `crates/platform-mac`, so a coverage rule must
+compare path boundaries, not substrings.
+Evidence: architecture page rev 10; gate 18's `is_covered` and its `--selftest`.
 
 ## Contracts
 

@@ -13,6 +13,26 @@ only a lesson that should change future behaviour belongs here.
 
 ---
 
+## 2026-11-25 — A substring is not a path match
+
+**Rule:** when a check compares repository paths, match path boundaries; a
+substring hit is not coverage.
+
+**Why:** gate 18's first version asked `rel in page_text`. `crates/platform` was
+therefore satisfied by the string `crates/platform-mac`, and every future
+prefix sibling (`crates/core-tls`, `plugins/records-v2`) would have passed
+silently while owning no page. The gate was green, the rule was not enforced.
+
+**Evidence:** found by the first nightly review run (job `3de8379045e7`,
+`_work/review/nightly-2026-11-25.md`); fixed in `scripts/check-design-pages.py`
+with `is_covered` plus a five-case `--selftest`, and the negative case was
+proven by creating an empty `crates/zzz-probe` (gate failed) and removing it
+(gate passed).
+
+**Seen:** 1. **Promoted:** C10 (extended to boundary matching).
+
+---
+
 ## 2026-11-24 — A plausible fix can be the wrong oracle
 
 **Rule:** do not gate PDF content on a screenshot, a snapshot or any signal from

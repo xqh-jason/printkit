@@ -62,13 +62,14 @@ def main() -> None:
     for name in sorted(indexed - {p.name for p in pages}):
         problems.append(f"README.md links {name}, which does not exist")
 
-    referenced = "\n".join(bodies.values())
+    covered: set[str] = set()
     for page in pages:
         for token in set(PATH_TOKEN.findall(bodies[page.name])):
             # A bare file name (plugins.toml, gates.sh) is not a repository path.
             if "/" not in token or not token.startswith(ROOTS):
                 continue
             token = token.rstrip("/")
+            covered.add(token)
             if not (ROOT / token).exists():
                 problems.append(f"{page.name} points at a missing path: {token}")
 
@@ -78,7 +79,7 @@ def main() -> None:
             continue
         for unit in sorted(p for p in base.iterdir() if p.is_dir()):
             rel = f"{group}/{unit.name}"
-            if rel not in referenced:
+            if not is_covered(rel, covered):
                 problems.append(f"{rel} has no design page (add it to the index and a page)")
 
     if problems:
@@ -89,5 +90,39 @@ def main() -> None:
     print(f"gate 18: ok ({len(pages)} design pages, all paths and units covered)")
 
 
+def is_covered(rel: str, covered: set[str]) -> bool:
+    """A unit is covered by its own path or a path inside it.
+
+    Matching is on path boundaries, never as a substring: `crates/platform`
+    must not be covered by `crates/platform-mac`, and `plugins/records` must
+    not be covered by `plugins/records-v2`. A substring check passed the first
+    night it existed and would have gone on passing for every future prefix
+    sibling (nightly review, 2026-11-25).
+    """
+    if rel in covered:
+        return True
+    prefix = rel + "/"
+    return any(token.startswith(prefix) for token in covered)
+
+
+def selftest() -> None:
+    cases = [
+        ("crates/platform", {"crates/platform"}, True),
+        ("crates/platform", {"crates/platform/src/lib.rs"}, True),
+        ("crates/platform", {"crates/platform-mac"}, False),
+        ("plugins/records", {"plugins/records-v2"}, False),
+        ("crates/core", {"crates/core-tls/src/lib.rs"}, False),
+    ]
+    for rel, covered, expected in cases:
+        actual = is_covered(rel, covered)
+        if actual != expected:
+            print(f"gate 18 selftest failed: {rel} in {sorted(covered)} -> {actual}", file=sys.stderr)
+            sys.exit(1)
+    print("gate 18 selftest: ok (boundary matching, 5 cases)")
+
+
 if __name__ == "__main__":
-    main()
+    if "--selftest" in sys.argv:
+        selftest()
+    else:
+        main()

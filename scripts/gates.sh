@@ -345,10 +345,16 @@ bash tests/scripts/s2_absence_e2e.sh
 
 # 18. Design pages: one page per subsystem, every path it names exists, every
 #     workspace unit is owned by a page. A page that outlives its code is the
-#     drift this gate exists to catch.
+#     drift this gate exists to catch. The selftest pins the boundary matching
+#     so `crates/platform` cannot be satisfied by `crates/platform-mac`.
+python3 scripts/check-design-pages.py --selftest
 python3 scripts/check-design-pages.py
 
-allowed='^(gate 0: skip \(nightly toolchain not installed\)|gate 5a: skip \(schema/ not generated\)|gate 5d: skip \(packages/i18n not created\)|gate 6: skip printkit-(store|protocol|schema) \(not created yet\)|gate 10: skip \(no package declares a full feature\))$'
+# A skip is a decision, not a convenience: only entries that can legitimately
+# happen on a supported host stay here. `schema/`, `packages/i18n` and the
+# store/protocol/schema crates all exist, so their "not created yet" permits
+# were removed (nightly review, 2026-11-25): a deleted input must fail, not skip.
+allowed='^(gate 0: skip \(nightly toolchain not installed\)|gate 10: skip \(no package declares a full feature\))$'
 for s in ${SKIPS[@]+"${SKIPS[@]}"}; do
   [[ "$s" =~ $allowed ]] || { echo "gates: unexpected skip: $s" >&2; exit 1; }
 done
