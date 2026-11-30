@@ -69,7 +69,7 @@ salvo = { version = "0.85", default-features = false, features = [
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "sync", "time", "macros"] }
 libc = "0.2"
 rusqlite = { version = "0.41", default-features = false, features = ["backup"] }
-sha2 = { version = "0.10", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 getrandom = "0.3"
 fs2 = "0.4"
 windows = { version = "0.62.2", default-features = false, features = [
