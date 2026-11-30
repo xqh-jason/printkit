@@ -31,6 +31,12 @@ SECTIONS = (
 PATH_TOKEN = re.compile(r"`([A-Za-z0-9_.\-/]+)`")
 
 
+# A source file named relative to a page's owner path is a repository path too:
+# `src/types.ts` under `packages/sdk-ts`, `service/error.rs` under
+# `apps/printkit/src`. Directories (`exports/`) are not file references.
+FILE_SUFFIXES = (".rs", ".ts", ".js", ".mjs", ".json", ".toml", ".css", ".vue", ".sh", ".py", ".md")
+OWNER_PREFIXES = ("", "src/")
+
 def fail(message: str) -> None:
     print(f"gate 18: {message}", file=sys.stderr)
     sys.exit(1)
@@ -64,14 +70,27 @@ def main() -> None:
 
     covered: set[str] = set()
     for page in pages:
+        owners = owner_paths(bodies[page.name])
         for token in set(PATH_TOKEN.findall(bodies[page.name])):
             # A bare file name (plugins.toml, gates.sh) is not a repository path.
-            if "/" not in token or not token.startswith(ROOTS):
+            if "/" not in token:
                 continue
-            token = token.rstrip("/")
-            covered.add(token)
-            if not (ROOT / token).exists():
-                problems.append(f"{page.name} points at a missing path: {token}")
+            if token.startswith(ROOTS):
+                token = token.rstrip("/")
+                covered.add(token)
+                if not (ROOT / token).exists():
+                    problems.append(f"{page.name} points at a missing path: {token}")
+                continue
+            if token.endswith("/"):
+                continue
+            candidates = owner_candidates(token, owners)
+            existing = next((path for path in candidates if (ROOT / path).exists()), None)
+            if existing is not None:
+                covered.add(existing)
+            elif token.endswith(FILE_SUFFIXES):
+                problems.append(
+                    f"{page.name} points at a missing owner-relative path: {token}"
+                )
 
     for group in ("crates", "plugins", "apps", "packages"):
         base = ROOT / group
@@ -105,6 +124,25 @@ def is_covered(rel: str, covered: set[str]) -> bool:
     return any(token.startswith(prefix) for token in covered)
 
 
+def owner_paths(text: str) -> list[str]:
+    """Directories named on a page's `Owner paths:` line."""
+    head = text.split("## Responsibilities", 1)[0]
+    return [
+        token.rstrip("/")
+        for token in PATH_TOKEN.findall(head)
+        if (ROOT / token.rstrip("/")).is_dir()
+    ]
+
+
+def owner_candidates(token: str, owners: list[str]) -> list[str]:
+    """Repository paths a page-relative token may mean.
+
+    A Rust crate or app keeps its sources under `src/`; a package keeps them at
+    its root. Trying both is the whole rule, not a heuristic on the file name.
+    """
+    return [f"{owner}/{prefix}{token}" for owner in owners for prefix in OWNER_PREFIXES]
+
+
 def selftest() -> None:
     cases = [
         ("crates/platform", {"crates/platform"}, True),
@@ -113,12 +151,19 @@ def selftest() -> None:
         ("plugins/records", {"plugins/records-v2"}, False),
         ("crates/core", {"crates/core-tls/src/lib.rs"}, False),
     ]
+    candidates = owner_candidates("service/error.rs", ["apps/printkit"])
+    if candidates != [
+        "apps/printkit/service/error.rs",
+        "apps/printkit/src/service/error.rs",
+    ]:
+        print(f"gate 18 selftest failed: owner candidates {candidates}", file=sys.stderr)
+        sys.exit(1)
     for rel, covered, expected in cases:
         actual = is_covered(rel, covered)
         if actual != expected:
             print(f"gate 18 selftest failed: {rel} in {sorted(covered)} -> {actual}", file=sys.stderr)
             sys.exit(1)
-    print("gate 18 selftest: ok (boundary matching, 5 cases)")
+    print("gate 18 selftest: ok (boundary matching and owner paths, 7 cases)")
 
 
 if __name__ == "__main__":

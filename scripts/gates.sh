@@ -266,7 +266,7 @@ jq -e 'map(select(.stage == "render"))[0].fields | (.html_ms | type) == "number"
 
 # 12. Lint wiring: `[workspace.lints]` is not inherited automatically.
 bad=""
-for f in crates/*/Cargo.toml apps/*/Cargo.toml; do
+for f in crates/*/Cargo.toml apps/*/Cargo.toml plugins/*/Cargo.toml; do
   if grep -q '^\[lints\]' "$f" && grep -q '^workspace = true' "$f"; then
     :
   else
@@ -283,7 +283,7 @@ fi
 #     the second source of truth. `name.workspace = true` lines carry no version
 #     and therefore pass.
 bad=""
-for f in crates/*/Cargo.toml apps/*/Cargo.toml; do
+for f in crates/*/Cargo.toml apps/*/Cargo.toml plugins/*/Cargo.toml; do
   hits="$(awk '
     /^\[/ { in_deps = ($0 ~ /dependencies\]$/) }
     in_deps && /^[A-Za-z0-9_-]+[[:space:]]*=[[:space:]]*"/ { print FILENAME ": " $0 }

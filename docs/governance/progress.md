@@ -228,7 +228,30 @@ Evidence:
   sequence).
 - Not run: `scripts/gates.sh` end to end.
 
+## Round 9 — gate 18 owner paths and plugin manifests — 2026-11-30
+
+Gate 18 accepted only tokens starting with a repository root, so a page could
+name `src/types.ts` or `service/error.rs` and a rename would not fail. Gates
+12/13 iterated `crates/*` and `apps/*`, skipping `plugins/*` manifests.
+
+Landed:
+
+- `scripts/check-design-pages.py` reads each page's `Owner paths:` line and
+  tries `<owner>/<token>` and `<owner>/src/<token>`; a file-suffixed token that
+  resolves nowhere fails the gate. The selftest pins the owner candidate list.
+- Gates 12/13 include `plugins/*/Cargo.toml`.
+- The page's `exports/` directory shorthand is still skipped: a token ending in
+  `/` is a directory reference, not a file.
+
+Evidence:
+
+- `python3 scripts/check-design-pages.py --selftest`: 7 cases OK.
+- `python3 scripts/check-design-pages.py`: 12 pages, all paths and units.
+- The gate 12/13 loops over every `crates/*`, `apps/*` and `plugins/*`
+  manifest found no violation; `bash -n scripts/gates.sh`: OK.
+- Not run: `scripts/gates.sh` end to end.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: gate 18
-relative-path resolution and the decisions in the pool.
+See [`task-pool.md`](task-pool.md). The ready pool is empty; the remaining
+items need the decisions recorded there.
