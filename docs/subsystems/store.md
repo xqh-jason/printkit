@@ -42,6 +42,9 @@ Owner paths: `crates/store`, `crates/store/migrations`.
 - Read-only consumers (`logs`, `stats`, `doctor`) open with a busy timeout and
   never write; WAL side files are recovered before a read-only open so a
   crashed writer does not break a query.
+- A database with `user_version = 0` is unmigrated: `read_settings` returns an
+  empty map instead of querying the missing `setting` table, so a concurrent
+  `serve` start reaches lock arbitration instead of failing with `E_CONFIG`.
 - `<data_dir>/printkit.db` is produced by `database_path`; no other module
   joins `DB_FILE` itself.
 - Token comparison is constant-time and against the hash; a plaintext token
@@ -64,5 +67,8 @@ test asserts the recorded `user_version` after each applied migration.
 
 - 2026-11-30: `database_path` became the only database-path join; read-only
   commands keep using `open_existing`.
+- 2026-11-30: `read_settings` returns no settings for an unmigrated database;
+  a second `serve` racing the first migration now fails with
+  `E_ALREADY_RUNNING`, not `E_CONFIG`.
 - 2026-11-25: page created. Migration list and the token-hash rule recorded
   from the current schema.

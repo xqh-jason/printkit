@@ -1,8 +1,9 @@
 //! `printkit serve`: the long-running local service.
 //!
-//! Startup order is deliberate: take the data-directory lock, load the admin
-//! token, migrate the database, then bind the port. A second process fails
-//! before it can touch state.
+//! Startup order is deliberate: load configuration before the lock (a fresh
+//! database yields no DB settings), take the data-directory lock, load the
+//! admin token, migrate the database, then bind the port. A second process
+//! fails at the lock before it can mutate state.
 
 use std::io::Write as _;
 use std::sync::Arc;

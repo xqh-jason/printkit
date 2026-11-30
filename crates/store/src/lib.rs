@@ -481,12 +481,21 @@ impl Store {
     /// The map is the whole `setting` table: setting key -> stored text value,
     /// ordered by key. Values are not parsed here, so JSON settings such as
     /// `origins` arrive as their raw string.
+    ///
+    /// A database with `user_version = 0` has not run V1 yet. A second `serve`
+    /// can observe that state while the first one migrates; before the
+    /// `setting` table exists the only correct answer is "no DB settings yet",
+    /// so the racer reaches the instance lock instead of failing in config.
     pub fn read_settings(db_path: &Path) -> Result<Option<BTreeMap<String, String>>, StoreError> {
         if !db_path.is_file() {
             return Ok(None);
         }
         let connection = open_read_only_with_wal_recovery(db_path)?;
         connection.busy_timeout(Duration::from_millis(5_000))?;
+        let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version == 0 {
+            return Ok(Some(BTreeMap::new()));
+        }
         let mut statement = connection.prepare("SELECT key, value FROM setting")?;
         let rows = statement.query_map([], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
@@ -1930,6 +1939,21 @@ mod tests {
         assert_eq!(settings.get("log_level").map(String::as_str), Some("debug"));
         let missing = Store::read_settings(&temp.path().join("absent.db")).unwrap();
         assert!(missing.is_none());
+    }
+
+    #[test]
+    fn read_settings_of_an_unmigrated_database_is_empty() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("printkit.db");
+        let connection = Connection::open(&path).unwrap();
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 0);
+        drop(connection);
+
+        let settings = Store::read_settings(&path).unwrap().unwrap();
+        assert!(settings.is_empty());
     }
 
     #[test]

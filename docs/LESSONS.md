@@ -24,6 +24,23 @@ only a lesson that should change future behaviour belongs here.
 
 ---
 
+## 2026-11-30 — A migrating database is not a configured database
+
+**Rule:** a read before the single-instance lock must tolerate the database the
+lock winner is still migrating. Treat `user_version = 0` as “no DB settings”.
+
+**Why:** `serve` loaded configuration, including DB settings, before acquiring
+the lock. On a fresh data directory the lock loser could query `setting` while
+the winner was still in V1 and exit with `E_CONFIG` (“no such table: setting”)
+instead of `E_ALREADY_RUNNING`, the only refusal the lock-race check accepts.
+
+**Evidence:** Release run `46355576918`, gate 15 (`lock_race`) round 5; fix in
+`Store::read_settings` plus the unmigrated-database unit test.
+
+**Seen:** 1. **Promoted:** no rule yet; gate 15 and the store unit test.
+
+---
+
 ## 2026-11-30 — A stale real binary fails as “no printer”
 
 **Rule:** a fake-render acceptance script must run the fake-render binary it

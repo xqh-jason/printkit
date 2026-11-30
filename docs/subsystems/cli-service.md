@@ -111,5 +111,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 - 2026-11-30: `service/error.rs` became the only HTTP error envelope; the
   nine per-module builders and three status→code tables were deleted. The CLI
   exit-code table and `ErrorCode::from_wire` replaced the local copies.
+- 2026-11-30: a second `serve` racing the first database migration now reads
+  no DB settings and fails with `E_ALREADY_RUNNING`; the loser never reports
+  `E_CONFIG` for a table the winner is still creating.
 - 2026-11-25: page created. Configuration precedence and the lock/inode rule
   recorded from `config.rs` and `service/lock.rs`.
