@@ -16,7 +16,9 @@ English | [Chinese](README.zh-CN.md)
 - Latest published release: **[v0.2.7](https://github.com/xqh-jason/printkit/releases/tag/v0.2.7)**.
 - `main` is **0.2.7-dev**, the current pre-1.0 line.
 - Download archives and installers from [GitHub Releases](https://github.com/xqh-jason/printkit/releases/latest).
-- Windows is preview: v0.2.7 ships no Windows CLI archive or desktop installer.
+- Windows is preview: a desktop-only, unsigned preview build is available from
+  the [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1);
+  no Windows CLI archive is published yet.
 
 ## Why printkit
 
@@ -62,16 +64,23 @@ artifacts fall into two groups:
 - `printkit-macos-arm64.tar.gz` — the CLI binary. Extract it together with
   `printkit-schema-macos-arm64.tar.gz`; the binary reads the schema contracts
   from the extracted `schema/` directory.
-- v0.2.7 ships no Windows CLI archive.
+- No Windows CLI archive is published yet; the Windows preview carries desktop
+  installers only.
 
 **Installers** (desktop app only):
 
 - `printkit-desktop-macos-arm64.dmg` — drag it to Applications and launch it;
   it starts the local service itself. Ad-hoc signed, not notarized, so the
   first launch may need right-click → Open.
-- Windows installers are built by the tagged release workflow for a future
-  release, but v0.2.7 does not include them. They are unsigned and have never
-  been installed on a real Windows host.
+
+**Windows preview** (desktop only):
+
+- Download `printkit-desktop-windows-x64-setup.exe` (NSIS) or
+  `printkit-desktop-windows-x64.msi` from the
+  [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1).
+  It needs Windows 10/11 x64 with WebView2 Runtime 1.0.1518.46 or newer. The
+  installers are unsigned, so SmartScreen warns. Windows printing is
+  implemented but has not been verified on real Windows hardware.
 
 A release also ships `SHA256SUMS`, `sbom.cdx.json`, `THIRD-PARTY-NOTICES.md`,
 `LICENSE-MIT`, `LICENSE-APACHE` and `OFL.txt`; the JSON Schema contracts and the
@@ -120,7 +129,7 @@ Full reference: [docs/cli.md](docs/cli.md).
 | `doc.printPdf` passthrough | ✅ | ⚠️ |
 | Duplex | — ² | — ² |
 | Distribution | tar.gz | not published |
-| Installer | dmg | not published ³ |
+| Installer | dmg | preview (unsigned) ³ |
 
 ✅ implemented for this release. ⚠️ implemented, not verified on real Windows
 hardware. — not offered.
@@ -130,9 +139,10 @@ hardware. — not offered.
 2. Duplex requests are rejected with `E_UNSUPPORTED` on both platforms until a
    physical duplex printer is verified. The rejection is deliberate: a duplex
    job never silently prints single-sided.
-3. v0.2.7 publishes only macOS artifacts. The tagged workflow has Windows
-   installer jobs, but no Windows installer has been published or verified on
-   real Windows hardware.
+3. The [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1)
+   publishes desktop NSIS and MSI installers from a post-0.2.7 snapshot. They are
+   unsigned, desktop-only, and no installer has been run on real Windows
+   hardware.
 
 The Windows render pool is dynamic: half the logical cores, at least one and at
 most four WebView2 workers (`render.workers` can only lower it). It needs

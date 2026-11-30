@@ -54,6 +54,21 @@ These are not files and cannot be checked by CI:
       existing tag to rebuild it. A rebuilt bundle needs a new patch version
       and a new immutable tag.
 
+## Windows preview releases
+
+A Windows preview is a GitHub **pre-release**, not a version release:
+
+- Its tag is `windows-preview-<version>-<n>` and targets the commit a
+  `workflow_dispatch` Release run built from, so `BUILD-INFO` names that
+  commit. The tag's version need not equal the binary version; the release
+  notes say which snapshot it is.
+- Assets are the NSIS and MSI desktop installers plus a Windows-only
+  `SHA256SUMS-windows`, `BUILD-INFO`, `sbom.cdx.json`, the third-party notices
+  and the licence texts. Do not attach macOS artifacts or a Windows CLI
+  archive.
+- The notes state unsigned, desktop-only, and not verified on real Windows
+  hardware. The README platform table keeps ⚠️ for every Windows capability.
+
 ## Signing status
 
 The current release pipeline produces ad-hoc signed macOS bundles and unsigned

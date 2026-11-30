@@ -215,8 +215,11 @@ the bundle is ad-hoc signed (`signingIdentity: "-"`), not notarized.
 
 Windows builds read `tauri.windows.conf.json`, which adds NSIS and MSI targets
 and downloads the WebView2 bootstrapper. The release workflow builds them on
-`windows-latest`; both are unsigned and no installer has been run on a real
-Windows host, so Windows support is unverified.
+`windows-latest`. A desktop-only, unsigned preview is published from a
+post-0.2.7 snapshot at the
+[Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1);
+no installer has been run on a real Windows host, so Windows support stays
+unverified.
 
 ## Development
 

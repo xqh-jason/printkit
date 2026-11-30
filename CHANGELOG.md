@@ -4,6 +4,14 @@ All notable changes to printkit are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 uses the versioning policy in [CONTRIBUTING.md](CONTRIBUTING.md#versioning).
 
+## [Unreleased]
+
+### Added
+
+- Windows preview desktop installers (NSIS and MSI) from a post-0.2.7 snapshot,
+  published as a GitHub pre-release. Desktop only, unsigned, and not verified on
+  real Windows hardware; no Windows CLI archive is part of it.
+
 ## [0.2.7] - 2026-11-24
 
 Patch release on the 0.2.x line. macOS arm64 artifacts only; Windows artifacts

@@ -16,7 +16,9 @@
 - 最新已发布版本：**[v0.2.7](https://github.com/xqh-jason/printkit/releases/tag/v0.2.7)**。
 - `main` 是 **0.2.7-dev**，当前 0.2.x 开发线。
 - 从 [GitHub Releases](https://github.com/xqh-jason/printkit/releases/latest) 下载分发包与安装包。
-- Windows 仍是预览：v0.2.7 不提供 Windows 命令行压缩包，也不提供 Windows 桌面安装包。
+- Windows 仍是预览：桌面安装包的未签名预览版见
+  [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1)；
+  暂不提供 Windows 命令行压缩包。
 
 ## 为什么用 printkit
 
@@ -54,14 +56,21 @@ macOS 11 及以上、Apple silicon，不需要管理员权限。从
 - `printkit-macos-arm64.tar.gz` —— 命令行二进制。与
   `printkit-schema-macos-arm64.tar.gz` 解压到同一目录，二进制从解压出的
   `schema/` 读取契约。
-- v0.2.7 不提供 Windows 命令行压缩包。
+- 暂不提供 Windows 命令行压缩包；Windows 预览只包含桌面安装包。
 
 **安装包**（仅桌面应用）：
 
 - `printkit-desktop-macos-arm64.dmg` —— 拖入「应用程序」后启动，它自己拉起
   本地服务。ad-hoc 签名、未公证，首次启动可能需要右键 → 打开。
-- Windows 桌面安装包由带 tag 的 release workflow 为后续版本构建，v0.2.7
-  不包含这些产物。它们未签名，也从未在真实 Windows 主机上安装过。
+
+**Windows 预览**（仅桌面）：
+
+- 从
+  [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1)
+  下载 `printkit-desktop-windows-x64-setup.exe`（NSIS）或
+  `printkit-desktop-windows-x64.msi`。需要 Windows 10/11 x64 与 WebView2 Runtime
+  1.0.1518.46 或更高版本。安装包未签名，SmartScreen 会拦截提示；Windows 打印
+  已实现，但尚未在真实 Windows 硬件验证。
 
 每个 release 还附带 `SHA256SUMS`、`sbom.cdx.json`、`THIRD-PARTY-NOTICES.md`、
 `LICENSE-MIT`、`LICENSE-APACHE` 与 `OFL.txt`；JSON Schema 契约与随包字体许可
@@ -106,15 +115,16 @@ await engine.print(document); // → { jobId }
 | `doc.printPdf` 直通 | ✅ | ⚠️ |
 | 双面 | — ² | — ² |
 | 分发包 | tar.gz | 未发布 |
-| 安装包 | dmg | 未发布 ³ |
+| 安装包 | dmg | 预览（未签名）³ |
 
 ✅ 本版本已实现。⚠️ 已实现，但未在真实 Windows 硬件上验证。— 不提供。
 
 1. Windows 预览窗口有原生 Print 按钮与 Ctrl+P；页码与缩放控件尚未实现。
 2. 两个平台都在真机双面设备验证前用 `E_UNSUPPORTED` 拒绝双面请求。这是有意
    为之：双面任务不会静默变成单面。
-3. v0.2.7 只发布 macOS 产物。带 tag 的 workflow 包含 Windows 安装包 job，
-   但尚未发布任何 Windows 安装包，也未在真实 Windows 硬件验证。
+3. [Windows preview release](https://github.com/xqh-jason/printkit/releases/tag/windows-preview-0.2.7-1)
+   发布 post-0.2.7 快照的桌面 NSIS/MSI 安装包。未签名、仅桌面，且从未在真实
+   Windows 硬件上安装运行。
 
 Windows 渲染池是动态的：逻辑核数的一半，至少 1 个、最多 4 个 WebView2 worker
 （`render.workers` 只能下调），需要 WebView2 Runtime 1.0.1518.46 或更高版本；
