@@ -71,15 +71,6 @@ const checkKey = (key, where) => {
 // an unlisted dynamic key fails instead of silently becoming an unused key.
 const knownDynamic = [
   {
-    file: "apps/desktop/src/views/BusinessOverview.vue",
-    template: "shell.service.state.${state}",
-    keys: [
-      "shell.service.state.runningOwned",
-      "shell.service.state.runningExternal",
-      "shell.service.state.stopped",
-    ],
-  },
-  {
     file: "apps/desktop/src/components/shell/AppSidebar.vue",
     template: "window.group.${section.id}",
     keys: ["window.group.core", "window.group.plugins"],

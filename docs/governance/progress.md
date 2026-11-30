@@ -265,6 +265,9 @@ Landed:
   in the build graph through `printkit-schema`, so this adds no crate and no
   feature to the release binary.
 - The `serve` feature no longer lists `dep:printkit-protocol`.
+- The i18n scanner's stale `BusinessOverview.vue` dynamic-key entry was
+  removed; the file does not exist and the template now uses explicit `t()`
+  calls.
 
 Evidence:
 
