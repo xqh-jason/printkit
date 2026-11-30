@@ -1,7 +1,7 @@
 // Reads the frozen method table out of the generated protocol contract, so the
 // SDK's request names and the server's dispatcher come from one source.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,5 +33,17 @@ ${body}
 export type MethodName = (typeof METHODS)[number];
 `;
 
-writeFileSync(outPath, text);
-console.log(`gen:methods wrote ${methods.length} method names to ${outPath}`);
+const check = process.argv.includes("--check");
+if (check) {
+  const current = existsSync(outPath) ? readFileSync(outPath, "utf8") : "";
+  if (current !== text) {
+    console.error(
+      `gen:methods: ${outPath} is stale; run \`pnpm --dir packages/sdk-ts gen:methods\``,
+    );
+    process.exit(1);
+  }
+  console.log(`gen:methods: ${methods.length} method names match ${outPath}`);
+} else {
+  writeFileSync(outPath, text);
+  console.log(`gen:methods wrote ${methods.length} method names to ${outPath}`);
+}

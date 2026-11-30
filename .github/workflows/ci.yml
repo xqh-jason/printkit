@@ -99,6 +99,7 @@ jobs:
           cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - run: pnpm --dir apps/desktop install --frozen-lockfile
       - run: pnpm --dir apps/desktop build
+      - run: pnpm --dir apps/desktop check:size
       - run: node packages/i18n/test/check.mjs
       # packages/i18n declares no dependencies; run its Node-builtin tests
       # without an install step or a lockfile.
@@ -235,6 +236,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: packages/sdk-ts/pnpm-lock.yaml
       - run: pnpm --dir packages/sdk-ts install --frozen-lockfile
+      - run: pnpm --dir packages/sdk-ts check:generated
       - run: pnpm --dir packages/sdk-ts test
       - run: pnpm --dir packages/sdk-ts test:browser
       - run: pnpm --dir packages/sdk-ts test:types

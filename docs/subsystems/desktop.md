@@ -69,12 +69,15 @@ bash tests/scripts/desktop_control_live.sh
 bash tests/scripts/desktop_orphan_probe.sh
 ```
 
-The orphan probe is the regression test for sidecar cleanup; it is run by hand
-and in CI. A GUI-dependent check is opt-in through `PRINTKIT_GUI_E2E=true` and
-fails rather than skipping when enabled without a GUI session.
+The orphan probe is the regression test for sidecar cleanup; it is run by hand.
+CI runs the opt-in sidecar probe under `PRINTKIT_GUI_E2E=true`, and the size
+budget through `check:size` after every build. A GUI-dependent check is opt-in
+and fails rather than skipping when enabled without a GUI session.
 
 ## Change log
 
 - 2026-11-25: page created. The signal-driven sidecar shutdown and the
   first-start plugin seed recorded from `lifecycle.rs` and the contributing
   guide.
+- 2026-11-30: CI now runs `check:size` after the build; the orphan probe stays a
+  manual check because a hosted runner has no GUI session.

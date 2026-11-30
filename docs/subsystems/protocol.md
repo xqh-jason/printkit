@@ -9,8 +9,8 @@ Owner paths: `crates/protocol`.
 
 - Define the WebSocket envelope (`Hello`, `Welcome`, `Rejected`, `Request`,
   `Response`) and job events, with `PROTOCOL_VERSION = 1`.
-- Hold the frozen 17-method table with each method's params schema, result
-  schema and required scope.
+- Hold the frozen 22-descriptor table (the `hello` handshake plus 21 request
+  methods) with each method's params schema, result schema and required scope.
 - Own the error and warning code enums used by every layer, so a code cannot be
   invented at a call site.
 - Generate `schema/protocol-v1.json` and the SDK's TypeScript types and method
@@ -31,7 +31,7 @@ Owner paths: `crates/protocol`.
 | Path | Behaviour |
 |---|---|
 | `crates/protocol/src/envelope.rs` | Handshake, request/response envelopes, scopes, capabilities, job state |
-| `crates/protocol/src/methods.rs` | `METHODS`: 17 descriptors plus params/results |
+| `crates/protocol/src/methods.rs` | `METHODS`: 22 descriptors plus params/results |
 | `crates/protocol/src/code.rs` | `ErrorCode`, `WarningCode`, and `from_wire` parsing |
 | `crates/protocol/src/types.rs` | Platform, printer, paper, job status and error views |
 | `crates/protocol/src/observability.rs` | Trace, records and statistics wire types |
@@ -67,5 +67,7 @@ bash tests/scripts/ws_handshake_limits.sh
 
 - 2026-11-30: added `E_CONFIG` and `ErrorCode::from_wire`; the plugin API had
   emitted `E_CONFIG` while the enum could not represent it.
-- 2026-11-25: page created. Method count (17) and version (1) read from the
+- 2026-11-30: corrected the method count to 22 descriptors (21 request methods
+  plus `hello`); the page still said 17.
+- 2026-11-25: page created. Method count and version (1) read from the
   current table.

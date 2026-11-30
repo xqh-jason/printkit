@@ -77,7 +77,7 @@ Evidence: architecture page rev 10; gate 18's `is_covered` and its `--selftest`.
 
 **C11. Generated files are never hand-edited.** `schema/`, the SDK's
 `types.ts`/`methods.ts`/`limits.ts` and the legal notices are produced by their
-generator; gate 5, the protocol test, `verify.mjs` and `test:types` catch drift.
+generator; gate 5e, the protocol test, `verify.mjs` and `test:types` catch drift.
 Evidence: `CONTRIBUTING.md` "Generated files".
 
 **C12. Additive over breaking inside a published version.** Protocol version 1

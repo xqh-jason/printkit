@@ -26,7 +26,8 @@
     "test": "pnpm run build && node --test test/*.test.mjs",
     "test:browser": "node scripts/check-browser.mjs",
     "test:types": "tsc -p test/types-consumer/tsconfig.json",
-    "check:types": "pnpm run gen:types && git diff --exit-code -- src/types.ts"
+    "check:types": "pnpm run gen:types && git diff --exit-code -- src/types.ts",
+    "check:generated": "node scripts/gen-methods.mjs --check"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

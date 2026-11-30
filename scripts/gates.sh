@@ -106,6 +106,12 @@ else
   skip "gate 5d: skip (packages/i18n not created)"
 fi
 
+# 5e. Generated SDK bindings must match their Rust source. The protocol test
+#     refuses stale types.ts/limits.ts without UPDATE_TS; gen-methods --check
+#     compares the committed method table instead of rewriting it first.
+cargo test -q -p printkit-protocol --features typescript --test typescript
+node packages/sdk-ts/scripts/gen-methods.mjs --check
+
 # 6. Dependency graph. Collect output first: `cargo tree | grep -q` lets sed take
 #    SIGPIPE and pipefail then hides the hit.
 tree_has() {

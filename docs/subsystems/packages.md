@@ -61,7 +61,8 @@ Owner paths: `packages/sdk-ts`, `packages/i18n`.
 ## Verification
 
 ```sh
-pnpm --dir packages/sdk-ts gen && git diff --exit-code packages/sdk-ts/src
+pnpm --dir packages/sdk-ts check:generated
+pnpm --dir packages/sdk-ts check:types
 pnpm --dir packages/sdk-ts test
 pnpm --dir packages/sdk-ts test:browser
 pnpm --dir packages/sdk-ts test:types
@@ -70,9 +71,12 @@ pnpm --dir packages/i18n test
 ```
 
 CI runs the SDK job and gate 5d separately, so a broken catalogue cannot hide
-behind a green Rust build.
+behind a green Rust build. Gate 5e checks `types.ts`/`limits.ts` without
+rewriting them and runs `gen-methods --check` for the method table.
 
 ## Change log
 
+- 2026-11-30: gate 5e and the SDK `check:generated` step enforce the generated
+  bindings without a mutating `gen` first.
 - 2026-11-25: page created. Generated-versus-hand-written file split recorded
   from the contributing guide and the generator scripts.
