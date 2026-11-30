@@ -184,23 +184,29 @@ prepend_msvc_toolchain() {
   host_is_windows || return 0
   local cl_path cl_dir linker
   cl_path="$(command -v cl.exe 2>/dev/null || true)"
-  if [ -z "$cl_path" ] && command -v where.exe >/dev/null 2>&1; then
-    cl_path="$(where.exe cl.exe 2>/dev/null | head -n 1 | tr -d '\r')"
-    if [ -n "$cl_path" ] && command -v cygpath >/dev/null 2>&1; then
-      cl_path="$(cygpath -u "$cl_path")"
-    fi
-  fi
+  case "$cl_path" in
+    */*|*\\*) ;;
+    *)
+      if command -v where.exe >/dev/null 2>&1; then
+        cl_path="$(where.exe cl.exe 2>/dev/null | head -n 1 | tr -d '\r')"
+      fi
+      ;;
+  esac
   [ -n "$cl_path" ] \
     || die "cl.exe is not on PATH; the Windows build must run after the MSVC setup step"
+  if command -v cygpath >/dev/null 2>&1; then
+    cl_path="$(cygpath -u "$cl_path")"
+  fi
   cl_dir="$(dirname "$cl_path")"
-  case ":$PATH:" in
-    *":$cl_dir:"*) ;;
-    *) export PATH="$cl_dir:$PATH" ;;
-  esac
+  [ -x "$cl_dir/link.exe" ] \
+    || die "no link.exe next to cl.exe: $cl_path"
+  # Membership is not precedence: Git Bash leaves the MSVC directory later in
+  # PATH, behind /usr/bin, so it must be prepended even when it is present.
+  export PATH="$cl_dir:$PATH"
   linker="$(command -v link.exe || true)"
   case "$linker" in
     */usr/bin/link.exe|*/usr/bin/link)
-      die "the MSVC linker is still shadowed by Git Bash: $linker"
+      die "the MSVC linker is still shadowed by Git Bash: $linker (cl_dir=$cl_dir)"
       ;;
   esac
 }
