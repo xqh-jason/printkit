@@ -141,6 +141,7 @@ export const ERROR_TITLES = {
   E_ORIGIN: "error.code.E_ORIGIN.title",
   E_CSRF: "error.code.E_CSRF.title",
   E_SCHEMA: "error.code.E_SCHEMA.title",
+  E_CONFIG: "error.code.E_CONFIG.title",
   E_PRINTER_NOT_FOUND: "error.code.E_PRINTER_NOT_FOUND.title",
   E_PAPER_UNSUPPORTED: "error.code.E_PAPER_UNSUPPORTED.title",
   E_JOB_FAILED: "error.code.E_JOB_FAILED.title",

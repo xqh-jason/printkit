@@ -180,6 +180,7 @@
     "error.code.E_ALREADY_RUNNING.title": "Service already running",
     "error.code.E_AUTH.title": "Sign-in required",
     "error.code.E_CANCEL_UNSUPPORTED.title": "Cannot cancel",
+    "error.code.E_CONFIG.title": "Invalid configuration",
     "error.code.E_CONNECT.title": "Service unreachable",
     "error.code.E_CSRF.title": "CSRF token rejected",
     "error.code.E_JOB_FAILED.title": "Print job failed",

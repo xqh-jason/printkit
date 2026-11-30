@@ -180,6 +180,7 @@
     "error.code.E_ALREADY_RUNNING.title": "服务已在运行",
     "error.code.E_AUTH.title": "需要登录",
     "error.code.E_CANCEL_UNSUPPORTED.title": "无法取消",
+    "error.code.E_CONFIG.title": "配置无效",
     "error.code.E_CONNECT.title": "服务不可达",
     "error.code.E_CSRF.title": "CSRF 令牌无效",
     "error.code.E_JOB_FAILED.title": "打印任务失败",

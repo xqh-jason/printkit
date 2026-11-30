@@ -251,6 +251,48 @@ Evidence:
   manifest found no violation; `bash -n scripts/gates.sh`: OK.
 - Not run: `scripts/gates.sh` end to end.
 
+## Round 10 — downstream mapping and the pdf-only build — 2026-11-30
+
+The first full gate run caught two consequences of earlier rounds: the i18n
+gate found `E_CONFIG` missing from `packages/i18n/src/core.js`, and
+`cargo check --no-default-features` found that `apps/printkit` used
+`printkit-protocol` only as a `serve` optional dependency.
+
+Landed:
+
+- `E_CONFIG` maps to a new `error.code.E_CONFIG.title` key in both catalogues.
+- `printkit-protocol` is a direct dependency of `apps/printkit`; it was already
+  in the build graph through `printkit-schema`, so this adds no crate and no
+  feature to the release binary.
+- The `serve` feature no longer lists `dep:printkit-protocol`.
+
+Evidence:
+
+- `node packages/i18n/test/check.mjs`: **456 keys, 19 protocol codes**.
+- `cargo check --manifest-path apps/printkit/Cargo.toml --no-default-features`:
+  0 errors.
+- `bash scripts/gates.sh`: OK (see final verification).
+
+## Final verification — 2026-11-30
+
+Commands run from the isolated worktree with the shared target directory:
+
+- `cargo +nightly fmt --all -- --check`: clean.
+- `cargo test --workspace --all-features`: **545 passed, 1 ignored, 44 suites**.
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean.
+- `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo doc --workspace
+  --all-features --no-deps`: clean.
+- `bash scripts/gates.sh`: **ok, 0 allowed skips**, covering gates 0–20
+  (format, raster/loopback bans, hygiene, deny, schema and SDK drift, feature
+  matrix, geometry/table/render fidelity, pairing/WS/URL/lock/idle e2e,
+  rustdoc, plugin e2e, design pages, error envelope and env registry).
+- `node packages/i18n/test/check.mjs`: 456 keys, 19 protocol codes.
+- `node packages/sdk-ts/scripts/gen-methods.mjs --check`: 22 method names.
+
+Not run: the desktop Vite build and `check:size` (the CI desktop job runs them;
+this workstation check did not build the UI), Windows hardware printing
+(unchanged qualifier), and a real printer submission.
+
 ## Open rounds
 
 See [`task-pool.md`](task-pool.md). The ready pool is empty; the remaining

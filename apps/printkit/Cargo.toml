@@ -19,7 +19,6 @@ serve = [
     "dep:fs2",
     "dep:getrandom",
     "dep:printkit-core",
-    "dep:printkit-protocol",
     "dep:printkit-store",
     "printkit-store/bundled-sqlite",
     "dep:salvo",
@@ -41,7 +40,7 @@ fs2 = { workspace = true, optional = true }
 getrandom = { workspace = true, optional = true }
 printkit-core = { workspace = true, optional = true }
 printkit-facade.workspace = true
-printkit-protocol = { workspace = true, optional = true }
+printkit-protocol.workspace = true
 printkit-schema.workspace = true
 printkit-pdf.workspace = true
 printkit-store = { workspace = true, optional = true }
