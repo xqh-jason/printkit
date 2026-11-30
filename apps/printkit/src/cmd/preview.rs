@@ -273,19 +273,8 @@ fn forward_document(port: u16, data_dir: &Path, document: &Value) -> Result<Stri
 }
 
 fn read_input(path: &Path) -> Result<Vec<u8>, Failure> {
-    if path == Path::new("-") {
-        let mut input = Vec::new();
-        std::io::stdin()
-            .read_to_end(&mut input)
-            .map_err(|error| Failure::io(format!("cannot read stdin: {error}")))?;
-        return Ok(input);
-    }
-    std::fs::read(path).map_err(|error| {
-        Failure::io(format!(
-            "cannot read the input document {}: {error}",
-            path.display()
-        ))
-    })
+    let subject = format!("the input document {}", path.display());
+    super::input::read(path, &subject).map_err(Failure::io)
 }
 
 // --- loopback control plane ------------------------------------------------

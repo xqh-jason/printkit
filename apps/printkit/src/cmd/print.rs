@@ -300,16 +300,7 @@ fn pdf_input_failure(path: &std::path::Path, error: printkit_pdf::PdfError) -> F
 }
 
 fn read_file(path: &std::path::Path) -> Result<Vec<u8>, Failure> {
-    if path == std::path::Path::new("-") {
-        use std::io::Read as _;
-        let mut buffer = Vec::new();
-        std::io::stdin()
-            .read_to_end(&mut buffer)
-            .map_err(|error| Failure::schema(format!("cannot read stdin: {error}")))?;
-        return Ok(buffer);
-    }
-    std::fs::read(path)
-        .map_err(|error| Failure::schema(format!("cannot read {}: {error}", path.display())))
+    super::input::read(path, &path.display().to_string()).map_err(Failure::schema)
 }
 
 #[cfg(all(test, feature = "fake-render", target_os = "macos"))]

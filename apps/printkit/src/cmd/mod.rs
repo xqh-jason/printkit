@@ -2,6 +2,7 @@
 
 pub mod config_cmd;
 pub mod doctor;
+mod input;
 pub mod logs;
 #[cfg(feature = "serve")]
 pub mod origin;

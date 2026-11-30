@@ -1,7 +1,6 @@
 //! `printkit pdf`: document in, PDF file out. No printer is touched.
 
 use std::fs;
-use std::io::Read;
 use std::path::PathBuf;
 
 use clap::Args;
@@ -95,14 +94,7 @@ pub fn run(args: PdfArgs, overrides: CliOverrides) -> Result<(), Failure> {
 }
 
 fn read_input(path: &std::path::Path) -> Result<Vec<u8>, Failure> {
-    if path == std::path::Path::new("-") {
-        let mut buffer = Vec::new();
-        std::io::stdin()
-            .read_to_end(&mut buffer)
-            .map_err(|error| Failure::io(format!("cannot read stdin: {error}")))?;
-        return Ok(buffer);
-    }
-    fs::read(path).map_err(|error| Failure::io(format!("cannot read {}: {error}", path.display())))
+    super::input::read(path, &path.display().to_string()).map_err(Failure::io)
 }
 
 fn write_output(path: &std::path::Path, pdf: &[u8]) -> Result<(), Failure> {

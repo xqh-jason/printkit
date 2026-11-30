@@ -326,6 +326,28 @@ Evidence after the fixes:
 - `pairing_e2e.sh` and `plugins_concurrency.sh`: OK.
 - `node packages/i18n/test/check.mjs` and `gen-methods --check`: OK.
 
+## Round 11 — one CLI input reader — 2026-11-30
+
+`pdf`, `print`, `raw` and `preview` each implemented the same `-`/file read
+with its own `stdin` branch; only the failure code and the noun in the message
+differed.
+
+Landed:
+
+- `apps/printkit/src/cmd/input.rs` owns `read(path, subject) -> Result<Vec<u8>,
+  String>`; the caller passes the subject (`the input document …`) and maps the
+  string to its own `Failure` code.
+- The four call sites keep their existing codes and byte-for-byte messages,
+  including raw's empty-payload check.
+
+Evidence:
+
+- `cargo test -p printkit --all-features`: **143 passed**.
+- `cargo clippy -p printkit --all-features --all-targets -- -D warnings`: clean.
+- `cargo check --manifest-path apps/printkit/Cargo.toml --no-default-features`:
+  0 errors (the debug-only env knobs still warn in that profile).
+- `bash scripts/gates.sh`: **ok, 0 allowed skips** (rerun after the change).
+
 ## Open rounds
 
 See [`task-pool.md`](task-pool.md). The ready pool is empty; the remaining

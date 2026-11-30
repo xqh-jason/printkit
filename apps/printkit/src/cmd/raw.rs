@@ -4,7 +4,6 @@
 //! CPCL). The command never needs a renderer: bytes go from the file to the
 //! spooler unchanged.
 
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 use clap::Args;
@@ -76,15 +75,7 @@ pub fn run(args: RawArgs, overrides: CliOverrides) -> Result<(), Failure> {
 /// Read exactly the bytes to send. A device file is usually binary, so this
 /// never decodes text.
 fn read_bytes(path: &Path) -> Result<Vec<u8>, Failure> {
-    let mut bytes = Vec::new();
-    if path == Path::new("-") {
-        std::io::stdin()
-            .read_to_end(&mut bytes)
-            .map_err(|error| Failure::io(format!("cannot read stdin: {error}")))?;
-    } else {
-        bytes = std::fs::read(path)
-            .map_err(|error| Failure::io(format!("cannot read {}: {error}", path.display())))?;
-    }
+    let bytes = super::input::read(path, &path.display().to_string()).map_err(Failure::io)?;
     if bytes.is_empty() {
         return Err(Failure::usage("the raw payload is empty"));
     }
