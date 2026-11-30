@@ -1,0 +1,76 @@
+# Governance progress
+
+Evidence only: machine, commit, commands, pass counts and what was not run. A
+round is complete when its callers are migrated, the replaced implementation
+is deleted, and a gate or test would notice the regression.
+
+(Default desktop/optimisation note: unless stated otherwise, commands ran on
+this macOS arm64 workstation with the workspace target directory.)
+
+## Baseline — 2026-11-30
+
+- Base commit: `3030ee5` (`main`, `0.2.7-dev`).
+- `cargo test --workspace --all-features`: **533 passed, 1 ignored, 44 suites**
+  (target directory warm).
+- Working tree clean. The first public release has not been cut; protocol and
+  document schema version 1 are still additively changeable.
+
+## Round 1 — one HTTP error envelope and typed codes — `6ea0652`
+
+Scan found nine modules building `{"ok": false, "error": …}` and three
+status→code tables with different fallbacks. `E_CONFIG` was emitted by the
+plugin admin API but absent from `ErrorCode::ALL`, so no client could parse it.
+
+Landed:
+
+- `apps/printkit/src/service/error.rs`: the only envelope builder, one
+  status→code table, one code→status fallback, wire-code parsing.
+- Migrated `admin`, `exports`, `observability`, `plugins`, `print_batch`,
+  `records`, `ws`, the JSON catcher and the CLI exit table.
+- `ErrorCode::Config` (wire spelling `E_CONFIG`) and `ErrorCode::from_wire` in
+  `crates/protocol`.
+- Gate 19: no hand-built HTTP envelope outside `service/error.rs`.
+- Regenerated `schema/protocol-v1.json` and `packages/sdk-ts/src/types.ts`.
+
+Evidence:
+
+- `cargo test -p printkit -p printkit-protocol -p printkit-core -p printkit-engine
+  --all-features`: **297 passed, 1 ignored** (14 suites).
+- `cargo clippy -p printkit --all-features --all-targets -- -D warnings`: clean.
+- `PRINTKIT_BIN=…/target/debug/printkit bash tests/scripts/pairing_e2e.sh`: OK
+  (404/405 JSON envelope, CSRF, origin, export capability URL, drain).
+- `… bash tests/scripts/plugins_concurrency.sh`: OK (E_CONFIG/detail, broken
+  registry, CLI forwarding, offline E_CONNECT).
+- Gate 18 selftest and page check: OK (12 pages).
+- Not run: `scripts/gates.sh` end to end (gate 14 needs poppler and real PDF
+  artefacts; gate 17 was covered only by the plugin script above), desktop build.
+
+## Round 2 — enforce generated bindings and size budgets — `cb2ccf2`
+
+Scan found C11's SDK drift claim was only true for `types.ts`/`limits.ts`
+(the protocol test refuses stale copies) and false for `methods.ts`: `pnpm test`
+ran `gen` first, overwriting a hand-edited file. C17's size budget existed as a
+script but no CI job ran it.
+
+Landed:
+
+- `gen-methods.mjs --check`: compares the committed method table, never writes.
+- Gate 5e: protocol binding test without `UPDATE_TS` plus `gen-methods --check`.
+- SDK CI runs `check:generated` before the build; desktop CI runs `check:size`
+  after the build.
+- Corrected stale docs: the protocol table is 22 descriptors (hello plus 21
+  request methods), not 17; the orphan probe is manual, not CI.
+
+Evidence:
+
+- `node packages/sdk-ts/scripts/gen-methods.mjs --check`: 22 method names match.
+- `cargo test -p printkit-protocol --features typescript --test typescript`:
+  **2 passed**.
+- Gate 18 selftest and page check: OK; `bash -n scripts/gates.sh`: OK.
+- Not run: desktop `check:size` (needs a fresh Vite build), GitHub CI.
+
+## Open rounds
+
+See [`task-pool.md`](task-pool.md). High-confidence next work: dead public
+surface deletion, PDF-domain constant consolidation, environment-variable
+registry, date-range parser consolidation.

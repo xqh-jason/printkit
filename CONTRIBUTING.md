@@ -67,7 +67,7 @@ skipping.
 
 ## Design pages, standards and lessons
 
-Three documents carry the reasoning that does not fit in code:
+Four documents carry the reasoning that does not fit in code:
 
 - `docs/subsystems/` has one page per subsystem: responsibilities, boundaries,
   source map, invariants, verification commands and a change log. Changing
@@ -81,6 +81,9 @@ Three documents carry the reasoning that does not fit in code:
   `Seen:` count and the evidence (commit, gate, file). When the same mistake is
   found three times, the rule moves into `docs/code-standards.md` and the entry
   names the rule that now enforces it.
+- `docs/governance/` holds the cross-cutting map, the task pool, the progress
+  log and one ADR per structural decision. A round that deletes an
+  implementation updates `progress.md` and the affected task in `task-pool.md`.
 
 A fix that leaves no entry in one of these is acceptable only when it is a
 one-line typo; anything that changed how we work needs a line.
