@@ -24,6 +24,25 @@ only a lesson that should change future behaviour belongs here.
 
 ---
 
+## 2026-11-30 — A path bom-ref is unique per build host
+
+**Rule:** when merging SBOM shards, take registry components only. A workspace
+member's `path+file:` bom-ref contains the builder's absolute path, so the same
+crate looks new on every host and duplicates the first-party list.
+
+**Why:** the Windows shard merge added every component, and
+`unique_by(."bom-ref")` kept both the macOS and Windows copies of all 16
+workspace crates. The regenerated notices jumped from 19 to 35 first-party
+entries and release verification failed with “THIRD-PARTY-NOTICES.md is stale”.
+
+**Evidence:** Release run `46368724531`, publish step “Assemble and verify the
+bundle”; fix in `scripts/release.sh`.
+
+**Seen:** 1. **Promoted:** no rule yet; assembling with Windows shards fails
+closed on the stale notices.
+
+---
+
 ## 2026-11-30 — Git Bash's `link.exe` is not the linker
 
 **Rule:** a Windows build launched through bash must put the MSVC toolchain

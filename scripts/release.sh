@@ -442,13 +442,16 @@ write_sbom() {
   ' "$cli_raw" >"$TMP/sbom.cdx.json"
 
   # Merge the Windows SBOM shards uploaded by build-windows. This is what puts
-  # windows-only crates (windows, webview2-com) and platform-win into the
-  # release inventory even though assemble runs on macOS.
+  # Windows-only registry crates (windows, webview2-com) into the release
+  # inventory even though assemble runs on macOS. Workspace members carry a
+  # host-specific `path+file:` bom-ref, so the same crate arrives once per build
+  # host; keep the CLI SBOM's copy and take only registry components here.
   local shard_sbom
   for shard_sbom in "$SHARDS"/*.sbom.json; do
     [ -f "$shard_sbom" ] || continue
     jq --slurpfile extra "$shard_sbom" '
-      .components += $extra[0].components
+      .components += ($extra[0].components
+        | map(select(."bom-ref" | startswith("path+file:") | not)))
       | .components |= unique_by(."bom-ref")
     ' "$TMP/sbom.cdx.json" >"$TMP/sbom.with-shard.json"
     mv "$TMP/sbom.with-shard.json" "$TMP/sbom.cdx.json"
