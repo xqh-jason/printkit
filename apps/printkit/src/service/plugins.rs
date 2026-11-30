@@ -26,8 +26,7 @@ pub const LEASE_TTL: Duration = Duration::from_secs(60);
 
 fn lease_ttl() -> Duration {
     #[cfg(debug_assertions)]
-    if let Ok(value) = std::env::var("PRINTKIT_PLUGIN_LEASE_TTL_SECS")
-        && let Ok(seconds) = value.parse::<u64>()
+    if let Some(seconds) = crate::env::debug_secs(crate::env::PLUGIN_LEASE_TTL_SECS)
         && seconds > 0
     {
         return Duration::from_secs(seconds);

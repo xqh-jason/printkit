@@ -104,7 +104,7 @@ pub(crate) fn test_hook_before_render() {
 /// `PRINTKIT_ALLOW_PRIVATE_FETCH=1`: a release binary always keeps the SSRF
 /// guard on, so neither an environment nor a shipped script can open it.
 pub(crate) fn allow_private_fetch() -> bool {
-    allow_private_fetch_from(std::env::var_os("PRINTKIT_ALLOW_PRIVATE_FETCH").as_deref())
+    allow_private_fetch_from(std::env::var_os(crate::env::ALLOW_PRIVATE_FETCH).as_deref())
 }
 
 /// The build-and-value rule behind [`allow_private_fetch`], split out so a

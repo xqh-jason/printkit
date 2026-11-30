@@ -37,6 +37,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/main.rs` | Argument parsing, dispatch, exit codes |
 | `apps/printkit/src/cmd/*.rs` | One module per subcommand |
 | `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
+| `apps/printkit/src/env.rs` | Every `PRINTKIT_*` name the binary reads; debug-only seconds knobs |
 | `apps/printkit/src/service/error.rs` | The one HTTP error envelope; status↔code tables and wire-code parsing |
 | `apps/printkit/src/service/mod.rs` | `AppState`, router, wiring of store/engine/trace |
 | `apps/printkit/src/service/ws.rs` | Frame handling, dispatch to engine methods, job events |
@@ -66,6 +67,8 @@ Owner paths: `apps/printkit`, `crates/facade`.
   `error.message`, optional `error.detail`) built by `service/error.rs`; gate
   19 rejects a hand-built one. A code emitted by a handler exists in
   `ErrorCode::ALL` (`E_CONFIG` included), so a client can always parse it.
+- Environment names live in `env.rs`; gate 20 rejects a `PRINTKIT_*` literal in
+  a use site, and `docs/environment.md` lists every variable and its scope.
 - Graceful shutdown stops accepting, drains jobs, closes previews and releases
   the lock. `SIGTERM` and `SIGINT` both take that path.
 
@@ -85,6 +88,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: added `env.rs` as the one environment registry; the four
+  debug-only knobs and the platform home variables now use it.
 - 2026-11-30: `service/error.rs` became the only HTTP error envelope; the
   nine per-module builders and three status→code tables were deleted. The CLI
   exit-code table and `ErrorCode::from_wire` replaced the local copies.

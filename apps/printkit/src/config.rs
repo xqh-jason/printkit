@@ -20,15 +20,18 @@ use std::path::{Path, PathBuf};
 use printkit_facade::LogLevel;
 use serde::{Deserialize, Serialize};
 
-/// Environment variables read by the configuration layer only.
-const ENV_DATA_DIR: &str = "PRINTKIT_DATA_DIR";
-const ENV_LOG: &str = "PRINTKIT_LOG";
-const ENV_PORT: &str = "PRINTKIT_PORT";
-const ENV_RENDER_WORKERS: &str = "PRINTKIT_RENDER_WORKERS";
-const ENV_QUEUE_MAX: &str = "PRINTKIT_QUEUE_MAX";
-const ENV_QUEUE_TIMEOUT: &str = "PRINTKIT_QUEUE_TIMEOUT_MS";
-const ENV_FETCH_TIMEOUT: &str = "PRINTKIT_FETCH_TIMEOUT_MS";
-const ENV_FETCH_MAX_BYTES: &str = "PRINTKIT_FETCH_MAX_BYTES";
+use crate::env;
+
+/// Environment variables read by the configuration layer. The names live in
+/// [`crate::env`]; these aliases keep the parsing code readable.
+const ENV_DATA_DIR: &str = env::DATA_DIR;
+const ENV_LOG: &str = env::LOG;
+const ENV_PORT: &str = env::PORT;
+const ENV_RENDER_WORKERS: &str = env::RENDER_WORKERS;
+const ENV_QUEUE_MAX: &str = env::QUEUE_MAX;
+const ENV_QUEUE_TIMEOUT: &str = env::QUEUE_TIMEOUT_MS;
+const ENV_FETCH_TIMEOUT: &str = env::FETCH_TIMEOUT_MS;
+const ENV_FETCH_MAX_BYTES: &str = env::FETCH_MAX_BYTES;
 
 /// Where a value came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -172,16 +175,7 @@ pub struct ConfigEnv {
 impl ConfigEnv {
     /// Read the configuration variables from the current process.
     pub fn from_process() -> Self {
-        let keys = [
-            ENV_DATA_DIR,
-            ENV_LOG,
-            ENV_PORT,
-            ENV_RENDER_WORKERS,
-            ENV_QUEUE_MAX,
-            ENV_QUEUE_TIMEOUT,
-            ENV_FETCH_TIMEOUT,
-            ENV_FETCH_MAX_BYTES,
-        ];
+        let keys = env::CONFIG_KEYS;
         let mut values = BTreeMap::new();
         for key in keys {
             if let Ok(value) = std::env::var(key) {
@@ -741,7 +735,7 @@ fn portable_data_dir_for(executable: &Path) -> Option<PathBuf> {
 fn platform_data_dir() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
-        let home = PathBuf::from(std::env::var_os("HOME")?);
+        let home = PathBuf::from(std::env::var_os(env::HOME)?);
         Some(
             home.join("Library")
                 .join("Application Support")
@@ -752,12 +746,12 @@ fn platform_data_dir() -> Option<PathBuf> {
     {
         // `%LOCALAPPDATA%` is per-user and never roamed; secrets and logs
         // belong there rather than in the roaming profile.
-        Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("printkit"))
+        Some(PathBuf::from(std::env::var_os(env::LOCALAPPDATA)?).join("printkit"))
     }
     #[cfg(all(not(target_os = "macos"), not(windows)))]
     {
-        let home = PathBuf::from(std::env::var_os("HOME")?);
-        let base = std::env::var_os("XDG_DATA_HOME")
+        let home = PathBuf::from(std::env::var_os(env::HOME)?);
+        let base = std::env::var_os(env::XDG_DATA_HOME)
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join(".local").join("share"));
         Some(base.join("printkit"))

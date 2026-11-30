@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Local gates 0-19. Gates whose inputs do not exist yet print `skip`; skip never
+# Local gates 0-20. Gates whose inputs do not exist yet print `skip`; skip never
 # counts as a pass. Never use `! grep`: `set -e` exempts commands whose status is
 # inverted, which turns a gate into a no-op. Collect output first, then test it.
 SKIPS=()
@@ -365,6 +365,17 @@ bad="$(printf '%s\n' "$hits" | grep -v 'apps/printkit/src/service/error\.rs' | g
 if [ -n "$bad" ]; then
   printf '%s\n' "$bad"
   echo "gate 19: HTTP error envelope outside service/error.rs" >&2
+  exit 1
+fi
+
+# 20. Every `PRINTKIT_*` name under apps/printkit/src lives in env.rs. A literal
+#     in a use site is how `config --json` stops explaining a knob and how a
+#     release build starts honouring a debug-only switch.
+hits="$(grep -rn '"PRINTKIT_[A-Z0-9_]*"' apps/printkit/src --include='*.rs' || true)"
+bad="$(printf '%s\n' "$hits" | grep -v 'apps/printkit/src/env\.rs' | grep -v '^$' || true)"
+if [ -n "$bad" ]; then
+  printf '%s\n' "$bad"
+  echo "gate 20: environment name outside env.rs" >&2
   exit 1
 fi
 

@@ -71,9 +71,7 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(300);
 
 fn idle_timeout() -> Duration {
     #[cfg(debug_assertions)]
-    if let Ok(value) = std::env::var("PRINTKIT_WS_IDLE_SECS")
-        && let Ok(seconds) = value.parse::<u64>()
-    {
+    if let Some(seconds) = crate::env::debug_secs(crate::env::WS_IDLE_SECS) {
         return Duration::from_secs(seconds);
     }
     IDLE_TIMEOUT

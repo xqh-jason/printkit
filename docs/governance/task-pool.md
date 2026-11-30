@@ -12,12 +12,12 @@ Every task names its evidence; a task without a caller analysis is not ready.
 | T2 | `cb2ccf2` | Gate 5e and SDK/desktop CI checks for generated bindings and size |
 | T3 | 2026-11-30 | Removed dead/shallow public API; test-only helpers are `cfg(test)` |
 | T4 | 2026-11-30 | PDF header, encryption predicate and depth limit single-sourced |
+| T5 | 2026-11-30 | `env.rs` registry; gate 20; `docs/environment.md`; C25 |
 
 ## Ready
 
 | ID | Priority | Finding | Evidence | Next move |
 |---|---|---|---|---|
-| T5 | P1 | Environment variables bypass `config.rs` | `PRINTKIT_ALLOW_PRIVATE_FETCH` (`cmd/mod.rs`), `PRINTKIT_RECORDS_SWEEP_SECS` (`cmd/serve.rs`), `PRINTKIT_PLUGIN_LEASE_TTL_SECS` (`service/plugins.rs`), `PRINTKIT_WS_IDLE_SECS` (`service/ws.rs`); `HOME`/`LOCALAPPDATA`/`XDG_DATA_HOME` bypass `ConfigEnv` | Add one `env` module listing every variable and its scope; a gate rejects a raw `PRINTKIT_*` read outside it; document test-only knobs |
 | T6 | P1 | Two `exports/` path resolvers, rules already drifted | Write: `crates/engine/src/export_path.rs` (`resolve`); read: `apps/printkit/src/service/exports.rs` (`resolve_export_file`, single percent-decode, trailing-dot refusal) | One resolver with `Mode::{Write,Read}`, exposed through `facade`; preserve the read-side filename semantics and its tests |
 | T7 | P1 | Three date-range parsers with different semantics | `cmd/logs.rs` (`parse_date`/`parse_since`), `cmd/stats.rs` (`parse_date`/`parse_bound`), `service/observability.rs` (`parse_bound`) | One `parse_date_bound(value, end_of_day)` plus a separate relative-window parser; keep date-only = UTC midnight |
 | T12 | P2 | Trace sink construction duplicated | CLI `cmd/mod.rs` `sink_for`; service `cmd/serve.rs` `JsonlSink::with_retention_opts` + `GatedSink` | One factory that takes rotation and the observability gate; one-shot CLI keeps `RotateOnOpen::No` |

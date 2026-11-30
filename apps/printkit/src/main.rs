@@ -7,6 +7,7 @@
 
 mod cmd;
 mod config;
+mod env;
 mod error;
 #[cfg(feature = "serve")]
 mod service;

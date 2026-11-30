@@ -94,7 +94,7 @@ generate-document | ./printkit pdf -i - -o - > out.pdf
 
 `printkit config --json` 列出每个键的生效值和胜出的来源，因此它是当前这份构建最权威的键清单。`--show-source` 为文本输出加注来源，`--path` 只打印文件路径，`--validate` 在键非法时以非零状态退出。`serve` 只在启动时读取一次配置，运行期间不再重读；改动后需重启生效。
 
-环境变量：`PRINTKIT_DATA_DIR`、`PRINTKIT_PORT`、`PRINTKIT_LOG`、`PRINTKIT_RENDER_WORKERS`、`PRINTKIT_QUEUE_MAX`、`PRINTKIT_QUEUE_TIMEOUT_MS`、`PRINTKIT_FETCH_TIMEOUT_MS`、`PRINTKIT_FETCH_MAX_BYTES`。
+环境变量：`PRINTKIT_DATA_DIR`、`PRINTKIT_PORT`、`PRINTKIT_LOG`、`PRINTKIT_RENDER_WORKERS`、`PRINTKIT_QUEUE_MAX`、`PRINTKIT_QUEUE_TIMEOUT_MS`、`PRINTKIT_FETCH_TIMEOUT_MS`、`PRINTKIT_FETCH_MAX_BYTES`。完整清单（含仅调试构建的开关和桌面壳变量）见 [environment.md](environment.md)。
 
 ## 数据目录与便携模式
 

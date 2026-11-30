@@ -129,7 +129,9 @@ change.
 
 Environment variables: `PRINTKIT_DATA_DIR`, `PRINTKIT_PORT`, `PRINTKIT_LOG`,
 `PRINTKIT_RENDER_WORKERS`, `PRINTKIT_QUEUE_MAX`, `PRINTKIT_QUEUE_TIMEOUT_MS`,
-`PRINTKIT_FETCH_TIMEOUT_MS`, `PRINTKIT_FETCH_MAX_BYTES`.
+`PRINTKIT_FETCH_TIMEOUT_MS`, `PRINTKIT_FETCH_MAX_BYTES`. The complete list,
+including debug-only knobs and the desktop shell's variables, is
+[environment.md](environment.md).
 
 ## Data directory and portable mode
 

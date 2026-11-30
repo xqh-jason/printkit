@@ -159,3 +159,13 @@ domain detail, not the shape. Gate 19 rejects a hand-built envelope and
 Evidence: nine modules built the same object and three status→code tables had
 different fallbacks before the 2026-11-30 consolidation; `E_CONFIG` was
 emitted by the plugin API but missing from `ErrorCode::ALL`.
+
+## Configuration
+
+**C25. Environment names live in one registry.** `apps/printkit/src/env.rs`
+holds every `PRINTKIT_*` name the binary reads; `config.rs` aliases them and
+debug-only knobs are read through `env::debug_secs`. Gate 20 rejects a literal
+in a use site, and `docs/environment.md` lists every variable with its scope.
+Evidence: four knobs bypassed `config.rs` (private-fetch, retention sweep,
+plugin lease, WebSocket idle) and `HOME`/`LOCALAPPDATA`/`XDG_DATA_HOME` were
+read as inline literals before the 2026-11-30 registry.

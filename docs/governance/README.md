@@ -101,6 +101,7 @@ is a separate Cargo workspace and links no `printkit-*` crate.
 | HTTP error envelope | `apps/printkit/src/service/error.rs` | every handler response | gate 19 |
 | CLI exit status | `apps/printkit/src/error.rs` | `--json` failure output | unit tests |
 | User-facing strings | `packages/i18n/catalog/*.json` | desktop pages | gate 5d |
+| Environment names | `apps/printkit/src/env.rs` | `docs/environment.md` | gate 20 |
 | Gates | `scripts/gates.sh` | CI build job | CI runs the same script |
 
 ## Governance loop

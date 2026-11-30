@@ -124,8 +124,35 @@ Evidence:
 - Not run: the real-PDF gates 9/9b/9c; the change only replaces in-crate
   predicates and constants.
 
+## Round 5 — one environment registry — 2026-11-30
+
+`config.rs` claimed every source is parsed there, but four knobs were read in
+their use sites (`PRINTKIT_ALLOW_PRIVATE_FETCH`, `PRINTKIT_RECORDS_SWEEP_SECS`,
+`PRINTKIT_PLUGIN_LEASE_TTL_SECS`, `PRINTKIT_WS_IDLE_SECS`) and three platform
+home variables were inline literals.
+
+Landed:
+
+- `apps/printkit/src/env.rs` owns every `PRINTKIT_*` name, `CONFIG_KEYS` and a
+  debug-only `debug_secs` reader.
+- `config.rs` aliases the names and reads platform defaults through
+  `env::HOME`/`LOCALAPPDATA`/`XDG_DATA_HOME`, each compiled only on its target.
+- Gate 20 rejects a `PRINTKIT_*` literal outside `env.rs`.
+- `docs/environment.md` lists runtime, debug-only, platform, desktop and
+  test-only variables with their scope; `docs/cli.md` and cli.zh-CN link it.
+- C25 records the rule.
+
+Evidence:
+
+- `cargo test -p printkit --all-features`: **139 passed** (1 suite).
+- `cargo clippy -p printkit --all-features --all-targets -- -D warnings`: clean.
+- `cargo check --release -p printkit --all-features`: clean (debug knobs compile
+  out, no unused constants).
+- Gate 20 grep: no literal outside `env.rs`; gate 18 and CJK scan: OK.
+- Not run: `scripts/gates.sh` end to end (gate 20 was run as its exact snippet).
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work:
-environment-variable registry, date-range parser consolidation, export-path
-resolver unification, trace sink factory.
+See [`task-pool.md`](task-pool.md). High-confidence next work: date-range
+parser consolidation, export-path resolver unification, trace sink factory,
+gate 18 relative-path resolution.

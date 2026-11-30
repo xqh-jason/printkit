@@ -104,9 +104,7 @@ fn install_shutdown(runtime: &Runtime, state: &Arc<AppState>) {
 fn install_retention(runtime: &Runtime, state: &Arc<AppState>) {
     let interval = {
         #[cfg(debug_assertions)]
-        if let Ok(value) = std::env::var("PRINTKIT_RECORDS_SWEEP_SECS")
-            && let Ok(seconds) = value.parse::<u64>()
-        {
+        if let Some(seconds) = crate::env::debug_secs(crate::env::RECORDS_SWEEP_SECS) {
             Duration::from_secs(seconds.max(1))
         } else {
             Duration::from_secs(3600)
