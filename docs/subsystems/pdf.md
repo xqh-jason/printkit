@@ -64,6 +64,9 @@ in `tests/baseline/perf.md`.
 
 ## Change log
 
+- 2026-11-30: preflight, merge and concat share `is_pdf`, `is_encrypted` and
+  `MAX_OBJECT_DEPTH`; no module keeps its own header, encryption or depth
+  literal.
 - 2026-11-30: narrowed the public surface: `PdfDocument`, `PDF_MAGIC` and
   `is_pdf` are crate-internal and the shallow `assemble` wrapper was deleted.
 - 2026-11-25: page created. Preflight refusal codes and the no-raster rule

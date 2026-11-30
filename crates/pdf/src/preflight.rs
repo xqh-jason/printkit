@@ -18,8 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lopdf::{Document, Error as LopdfError, Object, ObjectId};
 
-/// How far the preflight follows references before calling the graph corrupt.
-const MAX_GRAPH_DEPTH: usize = 64;
+use crate::MAX_OBJECT_DEPTH;
 
 /// Why an embedded PDF cannot be used for the requested page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,13 +65,11 @@ pub struct EmbeddedPdf {
 impl EmbeddedPdf {
     /// Parse `bytes` and prove it is an unencrypted PDF with a page tree.
     pub fn parse(bytes: &[u8]) -> Result<Self, EmbeddedProblem> {
-        if !bytes.starts_with(b"%PDF-") {
+        if !crate::is_pdf(bytes) {
             return Err(EmbeddedProblem::NotPdf);
         }
         let document = Document::load_mem(bytes).map_err(load_error)?;
-        // An inline `/Encrypt` dictionary is as binding as a reference; both
-        // mean the payload's strings and streams are encrypted.
-        if document.trailer.get(b"Encrypt").is_ok() {
+        if crate::is_encrypted(&document) {
             return Err(EmbeddedProblem::Encrypted);
         }
         let pages = document.get_pages();
@@ -149,9 +146,9 @@ fn walk(
     depth: usize,
     seen: &mut BTreeSet<ObjectId>,
 ) -> Result<(), EmbeddedProblem> {
-    if depth > MAX_GRAPH_DEPTH {
+    if depth > MAX_OBJECT_DEPTH {
         return Err(EmbeddedProblem::TooDeep {
-            limit: MAX_GRAPH_DEPTH,
+            limit: MAX_OBJECT_DEPTH,
         });
     }
     match object {
@@ -289,7 +286,7 @@ mod tests {
     #[test]
     fn rejects_a_resource_graph_deeper_than_the_walk_limit() {
         let mut deep = Object::Array(Vec::new());
-        for _ in 0..=MAX_GRAPH_DEPTH {
+        for _ in 0..=MAX_OBJECT_DEPTH {
             deep = Object::Array(vec![deep]);
         }
         let mut resources = lopdf::Dictionary::new();
@@ -299,7 +296,7 @@ mod tests {
         assert_eq!(
             pdf.check_page(1),
             Err(EmbeddedProblem::TooDeep {
-                limit: MAX_GRAPH_DEPTH
+                limit: MAX_OBJECT_DEPTH
             })
         );
     }

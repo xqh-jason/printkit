@@ -101,8 +101,31 @@ Evidence:
 - Not run: `scripts/gates.sh` end to end; no PDF artefact check was repeated
   because the deleted functions were unreachable from a document.
 
+## Round 4 — one PDF header, encryption test and depth limit — 2026-11-30
+
+`preflight.rs` compared bytes to a literal `%PDF-`; `concat.rs`, `merge.rs` and
+`preflight.rs` each declared `MAX_OBJECT_DEPTH`/`MAX_GRAPH_DEPTH = 64`; four
+inline `trailer.get(b"Encrypt")` checks repeated the same rule.
+
+Landed:
+
+- `crates/pdf/src/lib.rs` owns `MAX_OBJECT_DEPTH`, `is_encrypted` and the
+  existing `is_pdf`; the child modules import them.
+- `preflight` uses `is_pdf` instead of its own header literal.
+- The error mapping stays per caller (`EmbeddedProblem` vs `PdfError`); only the
+  predicate and the limit are shared.
+
+Evidence:
+
+- `cargo test -p printkit-pdf --all-features`: **36 passed** (2 suites).
+- `cargo check --workspace --all-targets --all-features`: clean.
+- `cargo clippy -p printkit-pdf --all-targets --all-features -- -D warnings`:
+  clean.
+- Not run: the real-PDF gates 9/9b/9c; the change only replaces in-crate
+  predicates and constants.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: PDF-domain
-constant consolidation, environment-variable registry, date-range parser
-consolidation, export-path resolver unification.
+See [`task-pool.md`](task-pool.md). High-confidence next work:
+environment-variable registry, date-range parser consolidation, export-path
+resolver unification, trace sink factory.

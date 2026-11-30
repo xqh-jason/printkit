@@ -469,6 +469,15 @@ pub fn assemble_embedded_with_title(
 pub(crate) fn is_pdf(bytes: &[u8]) -> bool {
     bytes.starts_with(PDF_MAGIC)
 }
+/// How far a reference walker follows an object graph before calling it
+/// corrupt. One constant for preflight, merge and concatenation.
+pub(crate) const MAX_OBJECT_DEPTH: usize = 64;
+
+/// Whether the trailer declares encryption. An inline `/Encrypt` dictionary is
+/// as binding as a reference; both mean the payload is encrypted.
+pub(crate) fn is_encrypted(document: &Document) -> bool {
+    document.trailer.get(b"Encrypt").is_ok()
+}
 /// Set the document title/creator/subject in the trailer `/Info`.
 pub(crate) fn set_info(document: &mut Document, title: &str) {
     let info_id = match document.trailer.get(b"Info".as_slice()) {

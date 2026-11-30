@@ -13,11 +13,7 @@ use std::collections::BTreeMap;
 use bytes::Bytes;
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
 
-use crate::PdfError;
-
-/// A page resource graph deeper than this is refused instead of exhausting the
-/// stack, matching `merge` and `preflight`.
-const MAX_OBJECT_DEPTH: usize = 64;
+use crate::{MAX_OBJECT_DEPTH, PdfError};
 
 /// Concatenate `pdfs` in order and return the merged bytes plus page count.
 pub fn concat(pdfs: &[Bytes]) -> Result<(Bytes, u32), PdfError> {
@@ -45,7 +41,7 @@ pub fn concat_with_title(pdfs: &[Bytes], title: Option<&str>) -> Result<(Bytes, 
     for bytes in pdfs {
         let source =
             Document::load_mem(bytes).map_err(|error| PdfError::Parse(error.to_string()))?;
-        if source.trailer.get(b"Encrypt").is_ok() {
+        if crate::is_encrypted(&source) {
             return Err(PdfError::Encrypted);
         }
         let mut map = BTreeMap::new();
@@ -159,7 +155,7 @@ fn inspect(bytes: &[u8]) -> Result<(Document, u32, bool), PdfError> {
     #[cfg(feature = "parse-count")]
     crate::bump_parse_count();
     let document = Document::load_mem(bytes).map_err(|error| PdfError::Parse(error.to_string()))?;
-    if document.trailer.get(b"Encrypt").is_ok() {
+    if crate::is_encrypted(&document) {
         return Err(PdfError::Encrypted);
     }
     let count = document.get_pages().len();

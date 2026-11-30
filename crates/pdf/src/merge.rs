@@ -22,7 +22,7 @@ use std::fmt::Write as _;
 use bytes::Bytes;
 use lopdf::{Dictionary, Document, Error as LopdfError, Object, ObjectId, Stream};
 
-use crate::PdfError;
+use crate::{MAX_OBJECT_DEPTH, PdfError};
 
 /// A rectangle in PDF points, with its origin at the page's bottom-left corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -65,9 +65,6 @@ pub struct EmbeddedPage {
 /// Largest decompressed page content this crate will build a Form XObject from.
 /// Embedded inputs are capped at 8 MiB, so this only stops a decompression bomb.
 const MAX_FORM_CONTENT_BYTES: usize = 64 * 1024 * 1024;
-/// A page resource graph deeper than this is treated as unsupported instead of
-/// exhausting the stack.
-const MAX_OBJECT_DEPTH: usize = 64;
 
 /// Merge every embedded page into `target`.
 pub(crate) fn merge(target: &mut Document, pages: &[EmbeddedPage]) -> Result<(), PdfError> {
@@ -147,9 +144,7 @@ impl Source {
             | LopdfError::AlreadyEncrypted => PdfError::Encrypted,
             other => PdfError::Parse(other.to_string()),
         })?;
-        // An inline `/Encrypt` dictionary is as binding as a reference; both
-        // mean the payload's strings and streams are encrypted.
-        if document.trailer.get(b"Encrypt").is_ok() {
+        if crate::is_encrypted(&document) {
             return Err(PdfError::Encrypted);
         }
         let pages = document.get_pages();
