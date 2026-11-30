@@ -11,7 +11,7 @@
 
 /// Overrides the data directory before the config file is read.
 pub const DATA_DIR: &str = "PRINTKIT_DATA_DIR";
-/// Log level (`off`, `usage-only`, `errors`, `full`).
+/// Log level (`off`, `debug`, `info`, `usage-only`).
 pub const LOG: &str = "PRINTKIT_LOG";
 /// Loopback service port.
 pub const PORT: &str = "PRINTKIT_PORT";

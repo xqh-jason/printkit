@@ -38,12 +38,14 @@ fn export_typescript_bindings() {
     // two concurrent generators would interleave declarations. The rename is
     // atomic and keeps a stale half-written file from being committed.
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/sdk-ts/src");
-    let staging = out.join(format!(".types-staging-{}", std::process::id()));
-    std::fs::create_dir_all(&staging).unwrap();
+    let staging = tempfile::Builder::new()
+        .prefix(".types-staging-")
+        .tempdir_in(&out)
+        .expect("staging directory");
     macro_rules! export {
         ($($ty:ty),* $(,)?) => {
             $(
-                <$ty as TS>::export_all_to(&staging)
+                <$ty as TS>::export_all_to(staging.path())
                     .unwrap_or_else(|error| panic!("cannot export {}: {error}", stringify!($ty)));
             )*
         };
@@ -111,12 +113,11 @@ fn export_typescript_bindings() {
         RecordsSummaryView,
     );
     let target = out.join("types.ts");
-    let staged = staging.join("types.ts");
+    let staged = staging.path().join("types.ts");
     let mut generated = read_text(&staged);
     project_document_optionality(&mut generated);
     sync_generated(&target, generated.as_bytes());
-    export_limits(&out, &staging);
-    std::fs::remove_dir_all(&staging).ok();
+    export_limits(&out, staging.path());
 }
 
 fn read_text(path: &Path) -> String {

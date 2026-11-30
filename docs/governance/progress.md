@@ -296,6 +296,36 @@ Not run: the desktop Vite build and `check:size` (the CI desktop job runs them;
 this workstation check did not build the UI), Windows hardware printing
 (unchanged qualifier), and a real printer submission.
 
+## Independent review — 2026-11-30
+
+A read-only reviewer examined `3030ee5..HEAD` and found five issues; all were
+fixed before the final run above. No finding was left as a follow-up.
+
+1. **HTTP 400 reported `E_JOB_FAILED`.** The new status table omitted
+   `BAD_REQUEST`, so records/observability validation failures changed code.
+   Fixed with `BAD_REQUEST => E_SCHEMA` and a test; `PAYLOAD_TOO_LARGE` kept
+   its arm.
+2. **Plugin errors still wrote `"detail": null`.** `body` now filters a
+   `Null` detail, so the documented "omitted" shape holds; the test covers
+   `Some(Value::Null)`.
+3. **Gate 5e could rewrite bindings and leave staging debris.** It now runs
+   `env -u UPDATE_TS cargo test …`; the protocol test uses a `TempDir` guard,
+   so a panic removes the staging directory.
+4. **Gate 19 missed formatting variants.** It now matches
+   `"ok"\s*:\s*false` and an error-only `json!({ "error"` macro, not one
+   exact spacing.
+5. **`env.rs` named nonexistent log levels.** The doc now lists `off`,
+   `debug`, `info`, `usage-only`.
+
+Evidence after the fixes:
+
+- `cargo test --workspace --all-features`: **545 passed, 1 ignored, 44 suites**.
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean.
+- Rustdoc workspace with `-D warnings -D missing_docs`: clean.
+- `bash scripts/gates.sh`: **ok, 0 allowed skips** (rerun after the fixes).
+- `pairing_e2e.sh` and `plugins_concurrency.sh`: OK.
+- `node packages/i18n/test/check.mjs` and `gen-methods --check`: OK.
+
 ## Open rounds
 
 See [`task-pool.md`](task-pool.md). The ready pool is empty; the remaining

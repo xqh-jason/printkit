@@ -25,6 +25,7 @@ pub(crate) fn code_for_status(status: StatusCode) -> ErrorCode {
     match status {
         StatusCode::NOT_FOUND => ErrorCode::NotFound,
         StatusCode::METHOD_NOT_ALLOWED => ErrorCode::Protocol,
+        StatusCode::BAD_REQUEST => ErrorCode::Schema,
         StatusCode::PAYLOAD_TOO_LARGE => ErrorCode::TooLarge,
         StatusCode::TOO_MANY_REQUESTS => ErrorCode::Auth,
         StatusCode::FORBIDDEN => ErrorCode::Origin,
@@ -49,7 +50,7 @@ pub(crate) fn status_for(code: ErrorCode) -> StatusCode {
 /// caller has structured data to attach.
 pub(crate) fn body(code: ErrorCode, message: impl Into<String>, detail: Option<Value>) -> Value {
     let message = message.into();
-    match detail {
+    match detail.filter(|value| !value.is_null()) {
         Some(detail) => json!({
             "ok": false,
             "error": { "code": code.as_str(), "message": message, "detail": detail }
@@ -105,6 +106,7 @@ mod tests {
             code_for_status(StatusCode::PAYLOAD_TOO_LARGE),
             ErrorCode::TooLarge
         );
+        assert_eq!(code_for_status(StatusCode::BAD_REQUEST), ErrorCode::Schema);
         assert_eq!(code_for_status(StatusCode::UNAUTHORIZED), ErrorCode::Auth);
         assert_eq!(code_for_status(StatusCode::FORBIDDEN), ErrorCode::Origin);
         assert_eq!(
@@ -119,6 +121,8 @@ mod tests {
         assert!(without["error"].get("detail").is_none());
         let with = body(ErrorCode::Schema, "bad", Some(json!({ "pointer": "/a" })));
         assert_eq!(with["error"]["detail"]["pointer"], "/a");
+        let null = body(ErrorCode::Schema, "bad", Some(Value::Null));
+        assert!(null["error"].get("detail").is_none());
     }
 
     #[test]

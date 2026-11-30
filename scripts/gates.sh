@@ -109,7 +109,7 @@ fi
 # 5e. Generated SDK bindings must match their Rust source. The protocol test
 #     refuses stale types.ts/limits.ts without UPDATE_TS; gen-methods --check
 #     compares the committed method table instead of rewriting it first.
-cargo test -q -p printkit-protocol --features typescript --test typescript
+env -u UPDATE_TS cargo test -q -p printkit-protocol --features typescript --test typescript
 node packages/sdk-ts/scripts/gen-methods.mjs --check
 
 # 6. Dependency graph. Collect output first: `cargo tree | grep -q` lets sed take
@@ -357,10 +357,12 @@ python3 scripts/check-design-pages.py --selftest
 python3 scripts/check-design-pages.py
 
 # 19. One HTTP error envelope. Every JSON failure on `serve` is built by
-#     `service/error.rs`; a hand-built `{"ok": false, ...}` elsewhere is the
-#     drift this gate exists to catch. Nine modules used to build the same
-#     object and three status→code tables disagreed.
-hits="$(grep -rn -e '"ok": false' -e 'json!({ "error"' apps/printkit/src --include='*.rs' || true)"
+#     `service/error.rs`; a hand-built `"ok": false` (any spacing) or an
+#     error-only JSON macro elsewhere is the drift this gate catches. Nine
+#     modules used to build the same object and three status→code tables
+#     disagreed.
+hits="$(grep -rn -E '"ok"[[:space:]]*:[[:space:]]*false|json!\(\{[[:space:]]*"error"' \
+  apps/printkit/src --include='*.rs' || true)"
 bad="$(printf '%s\n' "$hits" | grep -v 'apps/printkit/src/service/error\.rs' | grep -v '^$' || true)"
 if [ -n "$bad" ]; then
   printf '%s\n' "$bad"
