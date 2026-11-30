@@ -12,11 +12,13 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 
 data=${1:?usage: trace_subscribe.sh <data-dir>}
-bin=${PRINTKIT_BIN:-$root/target/debug/printkit}
-# The CI e2e job has a fresh checkout with no root build; build the service
-# used by this trace check instead of failing on a missing binary.
-if [[ -z ${PRINTKIT_BIN:-} && ! -x $root/target/debug/printkit ]]; then
-  cargo build -q -p printkit --features serve,fake-render
+target_dir=${PRINTKIT_FAKE_TARGET_DIR:-$root/target/fake-render}
+bin=${PRINTKIT_BIN:-$target_dir/debug/printkit}
+# Keep this build out of target/debug: the release verify job builds the real
+# sidecar there before this script runs, and a non-fake binary cannot submit the
+# trace job on a runner without a default printer.
+if [[ -z ${PRINTKIT_BIN:-} && ! -x $bin ]]; then
+  CARGO_TARGET_DIR="$target_dir" cargo build -q -p printkit --features fake-render
 fi
 [[ -x $bin ]] || { echo "FAIL: no printkit binary at $bin" >&2; exit 1; }
 admin_token=$(tr -d '\n' <"$data/admin-ws-token")

@@ -24,6 +24,28 @@ only a lesson that should change future behaviour belongs here.
 
 ---
 
+## 2026-11-30 — A stale real binary fails as “no printer”
+
+**Rule:** a fake-render acceptance script must run the fake-render binary it
+built, not an ambient `target/debug/printkit`. The release verify job builds the
+real sidecar into that path before the trace check runs.
+
+**Why:** `trace_subscribe.sh` defaulted to `target/debug/printkit` and built a
+fake-render binary only when that path was absent. `prepare-sidecar.sh debug`
+had already put a real binary there, so the trace check started the real
+service on a runner with no default printer and failed with
+`E_PRINTER_NOT_FOUND` after 27 minutes of verify steps. The CI e2e job missed
+it because it has no prior root build.
+
+**Evidence:** Release run `46352381753`, step `trace subscribe`; fix in
+`tests/scripts/trace_subscribe.sh`, which now reuses the `mock_print.sh` fake
+target.
+
+**Seen:** 1. **Promoted:** no rule yet; the script builds into
+`target/fake-render`.
+
+---
+
 ## 2026-11-25 — A substring is not a path match
 
 **Rule:** when a check compares repository paths, match path boundaries; a
