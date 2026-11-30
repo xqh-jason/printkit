@@ -24,7 +24,7 @@ the next commit and turn a review into a diff hunt.
 | [pdf.md](pdf.md) | `crates/pdf` | How HTML output becomes a PDF, how embedded PDFs are merged, what preflight refuses |
 | [engine.md](engine.md) | `crates/engine` | The pipeline, the render pool, batching, URL fetching and export paths |
 | [platform.md](platform.md) | `crates/platform`, `crates/platform-mac`, `crates/platform-win` | The two platform traits, the macOS and Windows implementations, the raster exception |
-| [protocol.md](protocol.md) | `crates/protocol` | Wire envelopes, the frozen 17-method table, error and warning codes, scopes |
+| [protocol.md](protocol.md) | `crates/protocol` | Wire envelopes, the frozen 22-descriptor table, error and warning codes, scopes |
 | [cli-service.md](cli-service.md) | `apps/printkit`, `crates/facade` | Subcommands, the loopback service, admin API, single-instance lock, preview ownership |
 | [store.md](store.md) | `crates/store` | SQLite schema, settings, authorisations, `print_record` and statistics |
 | [trace.md](trace.md) | `crates/trace` | Trace events, JSONL sinks, rotation, redaction and the read path |
