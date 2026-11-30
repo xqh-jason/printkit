@@ -24,6 +24,24 @@ only a lesson that should change future behaviour belongs here.
 
 ---
 
+## 2026-11-30 — Git Bash's `link.exe` is not the linker
+
+**Rule:** a Windows build launched through bash must put the MSVC toolchain
+directory (the one owning `cl.exe`) ahead of `PATH`, then verify `link.exe` is
+not Git's `/usr/bin/link`.
+
+**Why:** `release.sh` runs under Git Bash on `windows-latest`, where
+`/usr/bin/link.exe` is GNU `link`. rustc's build scripts failed with “extra
+operand” instead of linking. The CI `windows` job missed it because its cargo
+steps run under PowerShell, not bash.
+
+**Evidence:** Release run `46358833900`, job `build-windows`, step `Build
+desktop shard`; fix in `scripts/release.sh` (`prepend_msvc_toolchain`).
+
+**Seen:** 1. **Promoted:** no rule yet; the guard fails closed.
+
+---
+
 ## 2026-11-30 — A migrating database is not a configured database
 
 **Rule:** a read before the single-instance lock must tolerate the database the

@@ -176,6 +176,35 @@ host_is_windows() {
   esac
 }
 
+# Git for Windows ships `/usr/bin/link.exe`, the GNU file-link utility, and a
+# bash-invoked build puts it ahead of the MSVC linker. Rust then reports a
+# linking failure whose "linker" is `/usr/bin/link`. Put the directory that
+# owns `cl.exe` first and refuse to continue if `link.exe` is still the GNU one.
+prepend_msvc_toolchain() {
+  host_is_windows || return 0
+  local cl_path cl_dir linker
+  cl_path="$(command -v cl.exe 2>/dev/null || true)"
+  if [ -z "$cl_path" ] && command -v where.exe >/dev/null 2>&1; then
+    cl_path="$(where.exe cl.exe 2>/dev/null | head -n 1 | tr -d '\r')"
+    if [ -n "$cl_path" ] && command -v cygpath >/dev/null 2>&1; then
+      cl_path="$(cygpath -u "$cl_path")"
+    fi
+  fi
+  [ -n "$cl_path" ] \
+    || die "cl.exe is not on PATH; the Windows build must run after the MSVC setup step"
+  cl_dir="$(dirname "$cl_path")"
+  case ":$PATH:" in
+    *":$cl_dir:"*) ;;
+    *) export PATH="$cl_dir:$PATH" ;;
+  esac
+  linker="$(command -v link.exe || true)"
+  case "$linker" in
+    */usr/bin/link.exe|*/usr/bin/link)
+      die "the MSVC linker is still shadowed by Git Bash: $linker"
+      ;;
+  esac
+}
+
 platform_name() {
   case "$1" in
     aarch64-apple-darwin) echo "macos-arm64" ;;
@@ -807,6 +836,8 @@ assemble() {
     find . -maxdepth 3 -type f ! -path './shards/*' | sed 's|^\./||' | LC_ALL=C sort
   )
 }
+
+prepend_msvc_toolchain
 
 case "$MODE" in
   all)
