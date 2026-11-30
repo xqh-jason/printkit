@@ -28,7 +28,7 @@ Owner paths: `crates/store`, `crates/store/migrations`.
 
 | Path | Behaviour |
 |---|---|
-| `crates/store/src/lib.rs` | `Store`, `open`, `open_existing`, settings, auth, records, stats |
+| `crates/store/src/lib.rs` | `database_path`, `Store`, `open`, `open_existing`, settings, auth, records, stats |
 | `crates/store/migrations/V1__init.sql` | Settings and auth tables |
 | `crates/store/migrations/V2__print_record.sql` | The print record |
 | `crates/store/migrations/V5__token_revocation.sql` | Revocation column |
@@ -42,6 +42,8 @@ Owner paths: `crates/store`, `crates/store/migrations`.
 - Read-only consumers (`logs`, `stats`, `doctor`) open with a busy timeout and
   never write; WAL side files are recovered before a read-only open so a
   crashed writer does not break a query.
+- `<data_dir>/printkit.db` is produced by `database_path`; no other module
+  joins `DB_FILE` itself.
 - Token comparison is constant-time and against the hash; a plaintext token
   never reaches disk.
 - Statistics and cleanup are bounded: retention removes old rows in a
@@ -60,5 +62,7 @@ test asserts the recorded `user_version` after each applied migration.
 
 ## Change log
 
+- 2026-11-30: `database_path` became the only database-path join; read-only
+  commands keep using `open_existing`.
 - 2026-11-25: page created. Migration list and the token-hash rule recorded
   from the current schema.

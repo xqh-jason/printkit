@@ -633,7 +633,7 @@ fn resolve<T>(
 /// DB source", not an error: a fresh install has not started `serve` yet.
 #[cfg(feature = "serve")]
 fn db_settings(data_dir: &Path) -> Result<BTreeMap<String, String>, ConfigError> {
-    let path = data_dir.join(printkit_store::DB_FILE);
+    let path = printkit_store::database_path(data_dir);
     match printkit_store::Store::read_settings(&path) {
         Ok(settings) => Ok(settings.unwrap_or_default()),
         Err(error) => Err(ConfigError::new("setting", error.to_string())),

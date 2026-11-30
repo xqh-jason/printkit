@@ -128,7 +128,7 @@ pub fn report(config: &AppConfig) -> Result<Value, Failure> {
 
 #[cfg(feature = "serve")]
 fn records_report(data_dir: &Path) -> Value {
-    let path = data_dir.join(printkit_store::DB_FILE);
+    let path = printkit_store::database_path(data_dir);
     match Store::open_existing(&path) {
         Ok(Some(store)) => match store.print_record_count() {
             Ok(count) => json!({ "count": count.count, "earliest": count.earliest }),

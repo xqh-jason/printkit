@@ -36,7 +36,7 @@ use objc2_foundation::{
 };
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView, WKWebViewConfiguration};
 use printkit_platform::{
-    MM_TO_PT, PlatformError, PreviewActions, PreviewRequest, RenderSpec, WindowId,
+    MM_TO_PT, PlatformError, PreviewActions, PreviewRequest, RenderSpec, WindowId, mm_to_px,
 };
 
 use super::host::{
@@ -638,8 +638,8 @@ fn snapshot_page(
     let (width_mm, height_mm) = spec.size_mm(page);
     let width_pt = width_mm * MM_TO_PT;
     let height_pt = height_mm * MM_TO_PT;
-    let width_px = (width_mm / 25.4 * f64::from(dpi)).round().max(1.0);
-    let height_px = (height_mm / 25.4 * f64::from(dpi)).round().max(1.0);
+    let width_px = mm_to_px(width_mm, dpi).round().max(1.0);
+    let height_px = mm_to_px(height_mm, dpi).round().max(1.0);
 
     let rect = CGRect::new(
         CGPoint::new(0.0, spec.offset_mm(page) * MM_TO_PT),

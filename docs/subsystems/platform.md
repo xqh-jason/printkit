@@ -37,7 +37,7 @@ Owner paths: `crates/platform`, `crates/platform-mac`, `crates/platform-win`.
 
 | Path | Behaviour |
 |---|---|
-| `crates/platform/src/lib.rs` | Traits and value types listed above |
+| `crates/platform/src/lib.rs` | Traits, value types and the shared mm/pt/CSS-pixel conversions |
 | `crates/platform/src/test_support.rs` | `FakeRenderHost` with crash/delay markers, `FakePrinterBackend` |
 | `crates/platform-mac/src/host.rs` | `MacRenderHost`, `webview_info`, main-loop pumping |
 | `crates/platform-mac/src/print.rs` | `MacPrinterBackend`, `SpoolerJob` |
@@ -62,6 +62,8 @@ else.
   runs on shutdown so a killed service leaves no orphan window.
 - Windows support is implemented but not verified on hardware. Any claim about
   Windows printing must keep that qualifier until a device run exists.
+- Millimetre, point, CSS-pixel and inch conversions live in
+  `crates/platform/src/lib.rs`; a backend does not repeat `25.4`, `72` or `96`.
 
 ## Verification
 
@@ -79,6 +81,8 @@ printing works.
 
 ## Change log
 
+- 2026-11-30: shared unit helpers replaced the per-backend literals; macOS is
+  verified, Windows is type-checked and covered by its CI unit job.
 - 2026-11-25: page created. Snapshot-based paint checks were removed from macOS
   capture because a compositor snapshot is not an oracle for the render tree
   `createPDF` paints; the current code validates content, not pixels.

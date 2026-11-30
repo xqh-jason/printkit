@@ -22,9 +22,9 @@ pub use printkit_engine::{
     PreparedRender, PreviewRender, PrintBatch, PrintControl, PrintDone, PrintJobs, PrintPdf,
     QueueTiming, RawDone, RawSend, RenderFailure, RenderPool, RenderReport, Reservation,
     ReserveError, ReservedPrint, ReservedPrintJob, UsageRecorder, Warning, begin_print_batch,
-    begin_print_pdf, begin_raw_send, export_pdf_to_path, limits, prepare_preview, print_batch_now,
-    print_document_now, print_pdf_now, raw_send_now, reserve_print, resolve_export_path,
-    trace_preview_refusal,
+    begin_print_pdf, begin_raw_send, export_pdf_to_path, exports_dir, limits, prepare_preview,
+    print_batch_now, print_document_now, print_pdf_now, raw_send_now, reserve_print,
+    resolve_export_path, trace_preview_refusal,
 };
 pub use printkit_platform::{
     HtmlPrintJob, PaperInfo, PlatformError, PreviewActions, PreviewRequest, PrintJob,

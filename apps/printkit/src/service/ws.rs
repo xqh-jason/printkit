@@ -2296,7 +2296,7 @@ async fn export_pdf(state: &Arc<AppState>, id: String, params: Value) -> Protoco
     // Parsing, layout and the blocking pool wait are CPU work: keep them off
     // the async worker threads.
     let result = tokio::task::spawn_blocking(move || {
-        super::observability::purge_exports(&data_dir.join("exports"), ttl_hours);
+        super::observability::purge_exports(&printkit_facade::exports_dir(&data_dir), ttl_hours);
         printkit_facade::export_pdf_to_path(
             &document,
             &data_dir,

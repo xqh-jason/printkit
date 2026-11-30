@@ -22,6 +22,11 @@ use time::format_description::well_known::Rfc3339;
 /// Database file below the data directory.
 pub const DB_FILE: &str = "printkit.db";
 
+/// `<data_dir>/printkit.db`, the only database location.
+pub fn database_path(data_dir: &Path) -> PathBuf {
+    data_dir.join(DB_FILE)
+}
+
 /// Setting key holding the JSON array of whitelisted browser origins.
 pub const ORIGINS_KEY: &str = "origins";
 
@@ -448,7 +453,7 @@ impl Store {
         })?;
         #[cfg(unix)]
         restrict_data_dir(data_dir)?;
-        let path = data_dir.join(DB_FILE);
+        let path = database_path(data_dir);
         let existed = path.is_file();
         let mut connection = Connection::open(&path).map_err(|source| StoreError::Open {
             path: path.display().to_string(),

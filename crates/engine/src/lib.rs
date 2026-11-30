@@ -36,7 +36,7 @@ mod pool;
 mod print;
 mod raw;
 
-pub use export_path::{ExportMode, ExportPathError, resolve as resolve_export_path};
+pub use export_path::{ExportMode, ExportPathError, exports_dir, resolve as resolve_export_path};
 #[cfg(feature = "url-fetch")]
 pub use fetch::Fetcher;
 pub use fetch::{FetchError, FetchPolicy};

@@ -38,7 +38,7 @@ Owner paths: `crates/engine`.
 | `crates/engine/src/pool.rs` | `RenderPool`, `PoolConfig`, job ids, phases, outcomes, hooks |
 | `crates/engine/src/print.rs` | `begin_print_pdf`, `begin_print_batch`, `print_*_now`, batch parts and merge |
 | `crates/engine/src/fetch.rs` | `Fetcher`, `FetchPolicy`, `MAX_DOCUMENT_FETCH_BYTES` |
-| `crates/engine/src/export_path.rs` | `resolve` with `ExportMode::{Write,Read}`: both confined to `exports/` |
+| `crates/engine/src/export_path.rs` | `exports_dir`, `resolve` with `ExportMode::{Write,Read}`: both confined to `exports/` |
 | `crates/engine/src/raw.rs` | `raw_send_now`, `begin_raw_send` |
 
 ## Invariants
@@ -55,6 +55,8 @@ Owner paths: `crates/engine`.
   dot; `Write` creates directories inside `exports/`, `Read` requires an
   existing regular file and creates nothing. A document cannot write outside
   its export directory.
+- `<data_dir>/exports` is produced by `exports_dir`; the service resolver and
+  purge use it instead of joining a literal.
 
 ## Verification
 
@@ -71,6 +73,7 @@ render numbers quoted in `tests/baseline/perf.md`.
 
 ## Change log
 
+- 2026-11-30: `exports_dir` is the only exports-path join.
 - 2026-11-30: one resolver for writes and reads; the service's second
   canonicalisation and traversal loop was deleted.
 - 2026-11-25: page created. Pool, batch and export invariants written from the

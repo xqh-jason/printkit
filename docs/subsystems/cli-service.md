@@ -37,6 +37,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/main.rs` | Argument parsing, dispatch, exit codes |
 | `apps/printkit/src/cmd/*.rs` | One module per subcommand |
 | `apps/printkit/src/cmd/mod.rs` | `event_sink` factory shared by one-shot commands and `serve` |
+| `apps/printkit/src/cmd/input.rs` | One `-`/file reader; callers choose `E_SCHEMA` or another code |
 | `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
 | `apps/printkit/src/env.rs` | Every `PRINTKIT_*` name the binary reads; debug-only seconds knobs |
 | `apps/printkit/src/time_range.rs` | `YYYY-MM-DD`/RFC 3339 bounds shared by logs, stats and records |
@@ -72,6 +73,11 @@ Owner paths: `apps/printkit`, `crates/facade`.
   `ErrorCode::ALL` (`E_CONFIG` included), so a client can always parse it.
 - Environment names live in `env.rs`; gate 20 rejects a `PRINTKIT_*` literal in
   a use site, and `docs/environment.md` lists every variable and its scope.
+- A missing or unreadable input file, a failed stdin read and an empty raw
+  payload are `E_SCHEMA` (exit 2) in `pdf`, `print`, `raw` and `preview`; exit 3
+  is reserved for a failure after a job was accepted.
+- The database path comes from `printkit_store::database_path`; read-only
+  commands open with `Store::open_existing` and never create or chmod.
 - Graceful shutdown stops accepting, drains jobs, closes previews and releases
   the lock. `SIGTERM` and `SIGINT` both take that path.
 
@@ -91,6 +97,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: input read failures unified at `E_SCHEMA`; the four commands use
+  `cmd/input.rs` and the database path helper.
 - 2026-11-30: one `event_sink` factory replaced the CLI and service sink
   construction; the service still creates a real JSONL sink while
   observability is off so enabling it later starts writing.

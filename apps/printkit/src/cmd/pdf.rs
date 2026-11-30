@@ -94,9 +94,8 @@ pub fn run(args: PdfArgs, overrides: CliOverrides) -> Result<(), Failure> {
 }
 
 fn read_input(path: &std::path::Path) -> Result<Vec<u8>, Failure> {
-    super::input::read(path, &path.display().to_string()).map_err(Failure::io)
+    super::input::read(path, &path.display().to_string()).map_err(Failure::schema)
 }
-
 fn write_output(path: &std::path::Path, pdf: &[u8]) -> Result<(), Failure> {
     if path == std::path::Path::new("-") {
         use std::io::Write as _;

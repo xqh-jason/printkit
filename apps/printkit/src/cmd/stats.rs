@@ -59,7 +59,7 @@ pub fn run(args: StatsArgs, overrides: CliOverrides) -> Result<(), Failure> {
         .as_deref()
         .map(|value| parse_bound(value, true))
         .transpose()?;
-    let db = config.data_dir.value.join(printkit_store::DB_FILE);
+    let db = printkit_store::database_path(&config.data_dir.value);
     let buckets = match Store::open_existing(&db) {
         Ok(Some(store)) => store
             .stats(&StatsQuery {

@@ -28,7 +28,9 @@ use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use bytes::Bytes;
-use printkit_platform::{PlatformError, PreviewActions, PreviewRequest, RenderSpec, WindowId};
+use printkit_platform::{
+    PlatformError, PreviewActions, PreviewRequest, RenderSpec, WindowId, mm_to_css_px, mm_to_px,
+};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2Environment,
@@ -822,11 +824,11 @@ fn window_title(title: &str) -> String {
 
 /// Outer window size for a page, in physical pixels.
 fn window_size(spec: &RenderSpec) -> (i32, i32) {
-    let width = (spec.content_width_mm() * 96.0 / 25.4).max(f64::from(MIN_WINDOW_WIDTH));
+    let width = mm_to_css_px(spec.content_width_mm()).max(f64::from(MIN_WINDOW_WIDTH));
     // SAFETY: a thread-safe metric read; zero means no desktop, which `available`
     // rejects before a window is created.
     let screen_height = f64::from(unsafe { GetSystemMetrics(SM_CYSCREEN) });
-    let height = (spec.height_mm * 96.0 / 25.4 + f64::from(TOOLBAR_HEIGHT))
+    let height = (mm_to_css_px(spec.height_mm) + f64::from(TOOLBAR_HEIGHT))
         .min(screen_height * 0.9)
         .max(f64::from(MIN_WINDOW_HEIGHT));
     let mut rect = RECT {
@@ -893,16 +895,16 @@ fn screenshot_params(
         "fromSurface": true,
         "clip": {
             "x": 0.0,
-            "y": offset_mm * 96.0 / 25.4,
-            "width": width_mm * 96.0 / 25.4,
-            "height": height_mm * 96.0 / 25.4,
+            "y": mm_to_css_px(offset_mm),
+            "width": mm_to_css_px(width_mm),
+            "height": mm_to_css_px(height_mm),
             "scale": scale,
         },
     }))
 }
 
 fn pixels(mm: f64, dpi: u32) -> u32 {
-    let value = (mm * f64::from(dpi) / 25.4).round();
+    let value = mm_to_px(mm, dpi).round();
     value.clamp(1.0, u32::MAX as f64) as u32
 }
 
@@ -1000,7 +1002,7 @@ mod tests {
         assert_eq!(params["captureBeyondViewport"], true);
         assert_eq!(params["fromSurface"], true);
         let clip = &params["clip"];
-        let page_px = 297.0 * 96.0 / 25.4;
+        let page_px = mm_to_css_px(297.0);
         assert!((clip["y"].as_f64().unwrap_or_default() - page_px).abs() < 1e-9);
         assert!((clip["height"].as_f64().unwrap_or_default() - page_px).abs() < 1e-9);
         assert!((clip["scale"].as_f64().unwrap_or_default() - 1.0).abs() < 1e-9);

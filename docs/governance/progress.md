@@ -319,7 +319,7 @@ fixed before the final run above. No finding was left as a follow-up.
 
 Evidence after the fixes:
 
-- `cargo test --workspace --all-features`: **545 passed, 1 ignored, 44 suites**.
+- `cargo test --workspace --all-features`: **546 passed, 1 ignored, 44 suites**.
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean.
 - Rustdoc workspace with `-D warnings -D missing_docs`: clean.
 - `bash scripts/gates.sh`: **ok, 0 allowed skips** (rerun after the fixes).
@@ -348,7 +348,39 @@ Evidence:
   0 errors (the debug-only env knobs still warn in that profile).
 - `bash scripts/gates.sh`: **ok, 0 allowed skips** (rerun after the change).
 
+## Round 12 — remaining decisions executed — 2026-11-30
+
+The user asked for the pending decisions to be taken and executed; ADR 0005
+records each call.
+
+Landed:
+
+- Input read failures are `E_SCHEMA` (exit 2) in `pdf`, `print`, `raw` and
+  `preview`; an empty raw payload is input, not usage.
+- `printkit_store::database_path` and `printkit_engine::exports_dir` are the
+  only joins for those paths; read-only commands still use `open_existing`.
+- Desktop view types stay local, but `apps/desktop/test/protocol-types.test.mjs`
+  pins every shared field against the generated SDK type.
+- `crates/platform` owns mm/pt/CSS-px/inch conversions; macOS and Windows
+  backends use them instead of literals.
+- The plugin observability gate stays an atomic derived cache; `from_lock` and
+  `change` are its only writers and both derive it from the registry.
+- Legacy wire fields stay until a major release; removing them is breaking.
+
+Evidence:
+
+- `cargo test --workspace --all-features`: **546 passed, 1 ignored, 44 suites**
+  (the platform conversion tests are new).
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean.
+- `node --test apps/desktop/test/protocol-types.test.mjs`: 1 passed.
+- `cargo test -p printkit-platform --all-features`: 11 passed.
+- Missing-file checks on the release binary: `pdf`, `raw`, `preview` all exit
+  **2** with `E_SCHEMA` and the original message text.
+- `bash scripts/gates.sh`: **ok, 0 allowed skips** (rerun after the changes).
+- Not run: Windows hardware/unit execution (the crate is type-checked here;
+  the Windows CI job runs its unit tests).
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). The ready pool is empty; the remaining
-items need the decisions recorded there.
+See [`task-pool.md`](task-pool.md). The ready and decision pools are empty;
+rejected or deferred items name their reasons.

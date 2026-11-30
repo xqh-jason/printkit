@@ -18,7 +18,8 @@ use std::ptr;
 
 use objc2_core_foundation::{CFArray, CFRetained, CFString};
 use printkit_platform::{
-    PaperInfo, PlatformError, PrintJob, PrinterBackend, PrinterInfo, RawJob, SubmittedJob,
+    MM_PER_INCH, PaperInfo, PlatformError, PrintJob, PrinterBackend, PrinterInfo, RawJob,
+    SubmittedJob, pt_to_mm,
 };
 
 type PmServer = *mut c_void;
@@ -706,8 +707,8 @@ fn paper_list(printer: PmPrinter) -> Vec<PaperInfo> {
         if width_status != 0 || height_status != 0 || width <= 0.0 || height <= 0.0 {
             continue;
         }
-        let width_mm = width * 25.4 / 72.0;
-        let height_mm = height * 25.4 / 72.0;
+        let width_mm = pt_to_mm(width);
+        let height_mm = pt_to_mm(height);
         let mut id: *const CFString = ptr::null();
         // SAFETY: `id` is writable and the paper is live.
         let id_status = unsafe { PMPaperGetID(paper, &mut id) };
@@ -820,7 +821,7 @@ fn pwg_dimensions(keyword: &str) -> Option<(f64, f64)> {
     let (numbers, unit) = if let Some(numbers) = size.strip_suffix("mm") {
         (numbers, 1.0)
     } else {
-        (size.strip_suffix("in")?, 25.4)
+        (size.strip_suffix("in")?, MM_PER_INCH)
     };
     let (width, height) = numbers.split_once('x')?;
     let width: f64 = width.parse().ok()?;

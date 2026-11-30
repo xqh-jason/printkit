@@ -74,8 +74,14 @@ CI runs the opt-in sidecar probe under `PRINTKIT_GUI_E2E=true`, and the size
 budget through `check:size` after every build. A GUI-dependent check is opt-in
 and fails rather than skipping when enabled without a GUI session.
 
+`apps/desktop/test/protocol-types.test.mjs` (part of `test:desktop`) compares
+the shared view fields with `packages/sdk-ts/src/types.ts`; the desktop keeps
+its own Tauri DTOs, but a rename on either side fails the test.
+
 ## Change log
 
+- 2026-11-30: added the desktop/SDK field contract test; the view types stay
+  local to the shell (ADR 0005).
 - 2026-11-25: page created. The signal-driven sidecar shutdown and the
   first-start plugin seed recorded from `lifecycle.rs` and the contributing
   guide.

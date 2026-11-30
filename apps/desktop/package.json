@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "test:desktop": "node --test test/shell.test.mjs test/format.test.mjs test/layout.test.mjs test/business.test.mjs test/records-filter.test.mjs test/polish.test.mjs test/observability.test.mjs test/plugins.test.mjs test/retention.test.mjs test/pdf-print.test.mjs test/ui-transitions.test.mjs",
+    "test:desktop": "node --test test/shell.test.mjs test/format.test.mjs test/layout.test.mjs test/business.test.mjs test/records-filter.test.mjs test/polish.test.mjs test/observability.test.mjs test/plugins.test.mjs test/retention.test.mjs test/pdf-print.test.mjs test/ui-transitions.test.mjs test/protocol-types.test.mjs",
     "tauri": "tauri",
     "sidecar": "bash scripts/prepare-sidecar.sh",
     "check:size": "node scripts/check-size.mjs"

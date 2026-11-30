@@ -274,7 +274,7 @@ fn forward_document(port: u16, data_dir: &Path, document: &Value) -> Result<Stri
 
 fn read_input(path: &Path) -> Result<Vec<u8>, Failure> {
     let subject = format!("the input document {}", path.display());
-    super::input::read(path, &subject).map_err(Failure::io)
+    super::input::read(path, &subject).map_err(Failure::schema)
 }
 
 // --- loopback control plane ------------------------------------------------

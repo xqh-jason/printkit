@@ -75,9 +75,9 @@ pub fn run(args: RawArgs, overrides: CliOverrides) -> Result<(), Failure> {
 /// Read exactly the bytes to send. A device file is usually binary, so this
 /// never decodes text.
 fn read_bytes(path: &Path) -> Result<Vec<u8>, Failure> {
-    let bytes = super::input::read(path, &path.display().to_string()).map_err(Failure::io)?;
+    let bytes = super::input::read(path, &path.display().to_string()).map_err(Failure::schema)?;
     if bytes.is_empty() {
-        return Err(Failure::usage("the raw payload is empty"));
+        return Err(Failure::schema("the raw payload is empty"));
     }
     Ok(bytes)
 }

@@ -27,7 +27,7 @@ use async_trait::async_trait;
 use bytes::Bytes;
 use printkit_platform::{
     CSS_PX_TO_MM, PlatformError, PreviewRequest, RenderHost, RenderSpec, RowHeights, WebviewInfo,
-    WindowId,
+    WindowId, mm_to_css_px, mm_to_inch,
 };
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PRINT_COLLATION_COLLATED, COREWEBVIEW2_PRINT_COLLATION_UNCOLLATED,
@@ -708,7 +708,11 @@ fn paper_setup(spec: &RenderSpec) -> (f64, f64, bool) {
     } else {
         (width_mm, height_mm)
     };
-    (paper_width_mm / 25.4, paper_height_mm / 25.4, landscape)
+    (
+        mm_to_inch(paper_width_mm),
+        mm_to_inch(paper_height_mm),
+        landscape,
+    )
 }
 
 /// Geometry shared by PDF export and direct printing.
@@ -1076,7 +1080,7 @@ impl Drop for UserDataDir {
 
 /// CSS pixels for a millimetre length at 96 dpi.
 pub(crate) fn css_px(mm: f64) -> i32 {
-    let pixels = (mm * 96.0 / 25.4).round();
+    let pixels = mm_to_css_px(mm).round();
     pixels.clamp(1.0, i32::MAX as f64) as i32
 }
 
@@ -1193,8 +1197,8 @@ mod tests {
         let spec = RenderSpec::new(297.0, 210.0);
         let (width_in, height_in, landscape) = paper_setup(&spec);
         assert!(landscape);
-        assert!((width_in - 210.0 / 25.4).abs() < 1e-9);
-        assert!((height_in - 297.0 / 25.4).abs() < 1e-9);
+        assert!((width_in - mm_to_inch(210.0)).abs() < 1e-9);
+        assert!((height_in - mm_to_inch(297.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -1209,8 +1213,8 @@ mod tests {
         let spec = RenderSpec::new(210.0, 297.0);
         let (width_in, height_in, landscape) = paper_setup(&spec);
         assert!(!landscape);
-        assert!((width_in - 210.0 / 25.4).abs() < 1e-9);
-        assert!((height_in - 297.0 / 25.4).abs() < 1e-9);
+        assert!((width_in - mm_to_inch(210.0)).abs() < 1e-9);
+        assert!((height_in - mm_to_inch(297.0)).abs() < 1e-9);
     }
 
     #[test]

@@ -9,6 +9,14 @@
 
 use std::path::{Component, Path, PathBuf};
 
+/// Directory under the data directory that owns export files.
+pub const EXPORTS_DIR: &str = "exports";
+
+/// `<data_dir>/exports`.
+pub fn exports_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join(EXPORTS_DIR)
+}
+
 /// Why an export path was rejected before a job paid for a render.
 #[derive(Debug, thiserror::Error)]
 pub enum ExportPathError {
@@ -126,7 +134,7 @@ fn resolve_write(
     let Some(file_name) = relative.file_name() else {
         return Err(invalid(value, "path must name a file"));
     };
-    let exports = data_dir.join("exports");
+    let exports = exports_dir(data_dir);
     std::fs::create_dir_all(&exports).map_err(|source| ExportPathError::Io {
         path: value.to_owned(),
         source,
@@ -232,7 +240,7 @@ fn resolve_write(
 }
 
 fn resolve_read(data_dir: &Path, value: &str, relative: &Path) -> Result<PathBuf, ExportPathError> {
-    let exports = data_dir.join("exports");
+    let exports = exports_dir(data_dir);
     let canonical_exports = std::fs::canonicalize(&exports).map_err(|_| not_found(value))?;
     let target = canonical_exports.join(relative);
     let canonical_target = std::fs::canonicalize(&target).map_err(|_| not_found(value))?;

@@ -77,6 +77,44 @@ pub const CSS_PX_TO_PT: f64 = 72.0 / 96.0;
 /// CSS lays content out at 96 dpi; one CSS pixel is this many millimetres.
 pub const CSS_PX_TO_MM: f64 = 25.4 / 96.0;
 
+/// Millimetres in one inch.
+pub const MM_PER_INCH: f64 = 25.4;
+
+/// Millimetres to PostScript points.
+pub fn mm_to_pt(mm: f64) -> f64 {
+    mm * MM_TO_PT
+}
+
+/// PostScript points to millimetres.
+pub fn pt_to_mm(pt: f64) -> f64 {
+    pt / MM_TO_PT
+}
+
+/// Millimetres to CSS pixels at 96 dpi.
+pub fn mm_to_css_px(mm: f64) -> f64 {
+    mm / CSS_PX_TO_MM
+}
+
+/// CSS pixels at 96 dpi to millimetres.
+pub fn css_px_to_mm(px: f64) -> f64 {
+    px * CSS_PX_TO_MM
+}
+
+/// Millimetres to physical pixels at `dpi` dots per inch.
+pub fn mm_to_px(mm: f64, dpi: u32) -> f64 {
+    mm / MM_PER_INCH * f64::from(dpi)
+}
+
+/// Millimetres to inches.
+pub fn mm_to_inch(mm: f64) -> f64 {
+    mm / MM_PER_INCH
+}
+
+/// Inches to millimetres.
+pub fn inch_to_mm(inch: f64) -> f64 {
+    inch * MM_PER_INCH
+}
+
 /// Measured height of each table row in millimetres, keyed by `data-row-key`.
 ///
 /// The renderer writes the key on every `<tr>`; the host fills this map from a
@@ -552,5 +590,15 @@ mod tests {
         let a4 = RenderSpec::new(210.0, 297.0);
         assert!((a4.width_pt() - 595.275_590_551_181_2).abs() < 1e-9);
         assert!((a4.height_pt() - 841.889_763_779_527_7).abs() < 1e-9);
+    }
+
+    #[test]
+    fn unit_helpers_round_trip() {
+        assert!((mm_to_inch(MM_PER_INCH) - 1.0).abs() < 1e-12);
+        assert!((inch_to_mm(1.0) - MM_PER_INCH).abs() < 1e-12);
+        assert!((mm_to_css_px(MM_PER_INCH) - 96.0).abs() < 1e-12);
+        assert!((css_px_to_mm(96.0) - MM_PER_INCH).abs() < 1e-12);
+        assert!((mm_to_px(MM_PER_INCH, 300) - 300.0).abs() < 1e-12);
+        assert!((pt_to_mm(mm_to_pt(210.0)) - 210.0).abs() < 1e-12);
     }
 }
