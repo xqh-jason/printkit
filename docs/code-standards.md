@@ -148,3 +148,14 @@ snapshot, a screenshot or a compositor frame is not evidence about a PDF.
 Evidence: `4107bb1` gated capture on sampled snapshot pixels, and `7d32048`
 removed that guard because a snapshot is not an oracle for the render tree
 `createPDF` paints.
+
+## Service HTTP
+
+**C24. One HTTP error envelope.** Every JSON failure on `serve` is
+`{"ok": false, "error": {code, message, detail?}}` built by
+`apps/printkit/src/service/error.rs`; a handler may choose its status and
+domain detail, not the shape. Gate 19 rejects a hand-built envelope and
+`ErrorCode::from_wire` is the only string-to-code parser.
+Evidence: nine modules built the same object and three status→code tables had
+different fallbacks before the 2026-11-30 consolidation; `E_CONFIG` was
+emitted by the plugin API but missing from `ErrorCode::ALL`.

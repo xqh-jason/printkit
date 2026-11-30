@@ -12,13 +12,14 @@ use printkit_plugin_host::{
     RECORDS_USAGE, Registry, ServiceRegistry, active_families, builtins, load, save,
 };
 use printkit_plugin_records::RecordsDomain;
+use printkit_protocol::ErrorCode;
 use printkit_store::Store;
 use salvo::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::AppState;
 use super::admin::{self, WriteDenied};
+use super::{AppState, error};
 
 /// Leases expire after this long without a heartbeat.
 pub const LEASE_TTL: Duration = Duration::from_secs(60);
@@ -724,15 +725,15 @@ pub enum PluginError {
 
 impl PluginError {
     /// Protocol error code.
-    pub fn code(&self) -> &'static str {
+    pub fn code(&self) -> ErrorCode {
         match self {
-            Self::NotFound(_) => "E_NOT_FOUND",
-            Self::Broken(_) => "E_CONFIG",
+            Self::NotFound(_) => ErrorCode::NotFound,
+            Self::Broken(_) => ErrorCode::Config,
             Self::InUse { .. } | Self::DataCount { .. } | Self::Dependency { .. } => {
-                "E_UNSUPPORTED"
+                ErrorCode::Unsupported
             }
-            Self::Schema(_) => "E_SCHEMA",
-            Self::Io(_) => "E_JOB_FAILED",
+            Self::Schema(_) => ErrorCode::Schema,
+            Self::Io(_) => ErrorCode::JobFailed,
         }
     }
 
@@ -1108,11 +1109,13 @@ pub async fn plugin_gate(
     let raw_path = req.uri().path();
     let Some(plugin) = route_owner(method, raw_path) else {
         if super::gate_path(raw_path).is_none() {
-            res.status_code(StatusCode::NOT_FOUND);
-            res.render(Json(json!({
-                "ok": false,
-                "error": { "code": "E_NOT_FOUND", "message": "Not Found" }
-            })));
+            error::respond(
+                res,
+                StatusCode::NOT_FOUND,
+                ErrorCode::NotFound,
+                "Not Found",
+                None,
+            );
             ctrl.skip_rest();
         }
         return;
@@ -1120,21 +1123,25 @@ pub async fn plugin_gate(
     if state.plugins.active(plugin) {
         return;
     }
-    res.status_code(StatusCode::NOT_FOUND);
     if admin::admin_session(&state, req) {
-        res.render(Json(json!({
-            "ok": false,
-            "error": {
-                "code": "E_UNSUPPORTED",
-                "message": format!("plugin {plugin} is disabled"),
-                "detail": { "plugin": plugin, "enable": format!("printkit plugin enable {plugin}") },
-            }
-        })));
+        error::respond(
+            res,
+            StatusCode::NOT_FOUND,
+            ErrorCode::Unsupported,
+            format!("plugin {plugin} is disabled"),
+            Some(json!({
+                "plugin": plugin,
+                "enable": format!("printkit plugin enable {plugin}"),
+            })),
+        );
     } else {
-        res.render(Json(json!({
-            "ok": false,
-            "error": { "code": "E_NOT_FOUND", "message": "Not Found" }
-        })));
+        error::respond(
+            res,
+            StatusCode::NOT_FOUND,
+            ErrorCode::NotFound,
+            "Not Found",
+            None,
+        );
     }
     ctrl.skip_rest();
 }
@@ -1148,12 +1155,8 @@ fn ok(res: &mut Response, body: Value) {
     res.render(Json(body));
 }
 
-fn fail(res: &mut Response, status: StatusCode, code: &str, message: &str, detail: Value) {
-    res.status_code(status);
-    res.render(Json(json!({
-        "ok": false,
-        "error": { "code": code, "message": message, "detail": detail }
-    })));
+fn fail(res: &mut Response, status: StatusCode, code: ErrorCode, message: &str, detail: Value) {
+    error::respond(res, status, code, message, Some(detail));
 }
 
 fn deny(res: &mut Response, denial: WriteDenied) {
@@ -1162,9 +1165,9 @@ fn deny(res: &mut Response, denial: WriteDenied) {
         WriteDenied::Origin | WriteDenied::Csrf => StatusCode::FORBIDDEN,
     };
     let code = match denial {
-        WriteDenied::Session => "E_AUTH",
-        WriteDenied::Origin => "E_ORIGIN",
-        WriteDenied::Csrf => "E_CSRF",
+        WriteDenied::Session => ErrorCode::Auth,
+        WriteDenied::Origin => ErrorCode::Origin,
+        WriteDenied::Csrf => ErrorCode::Csrf,
     };
     fail(
         res,
@@ -1181,7 +1184,7 @@ pub async fn list(req: &mut Request, res: &mut Response, depot: &mut Depot) {
         return fail(
             res,
             StatusCode::INTERNAL_SERVER_ERROR,
-            "E_JOB_FAILED",
+            ErrorCode::JobFailed,
             "service state is missing",
             Value::Null,
         );
@@ -1190,7 +1193,7 @@ pub async fn list(req: &mut Request, res: &mut Response, depot: &mut Depot) {
         return fail(
             res,
             StatusCode::UNAUTHORIZED,
-            "E_AUTH",
+            ErrorCode::Auth,
             "an administrator session is required",
             Value::Null,
         );
@@ -1202,7 +1205,7 @@ pub async fn list(req: &mut Request, res: &mut Response, depot: &mut Depot) {
             return fail(
                 res,
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "E_JOB_FAILED",
+                ErrorCode::JobFailed,
                 &format!("cannot count plugin data: {error}"),
                 Value::Null,
             );
@@ -1235,7 +1238,7 @@ pub async fn set(req: &mut Request, res: &mut Response, depot: &mut Depot) {
         return fail(
             res,
             StatusCode::INTERNAL_SERVER_ERROR,
-            "E_JOB_FAILED",
+            ErrorCode::JobFailed,
             "service state is missing",
             Value::Null,
         );
@@ -1249,7 +1252,7 @@ pub async fn set(req: &mut Request, res: &mut Response, depot: &mut Depot) {
             return fail(
                 res,
                 StatusCode::BAD_REQUEST,
-                "E_SCHEMA",
+                ErrorCode::Schema,
                 &format!("invalid plugin body: {error}"),
                 Value::Null,
             );
@@ -1265,7 +1268,7 @@ pub async fn set(req: &mut Request, res: &mut Response, depot: &mut Depot) {
                         return fail(
                             res,
                             StatusCode::BAD_REQUEST,
-                            "E_SCHEMA",
+                            ErrorCode::Schema,
                             &format!("invalid plugin config: {error}"),
                             Value::Null,
                         );
@@ -1286,7 +1289,7 @@ pub async fn set(req: &mut Request, res: &mut Response, depot: &mut Depot) {
             return fail(
                 res,
                 StatusCode::BAD_REQUEST,
-                "E_SCHEMA",
+                ErrorCode::Schema,
                 "send either {id,on,config} or {preset}",
                 Value::Null,
             );
@@ -1299,7 +1302,7 @@ pub async fn set(req: &mut Request, res: &mut Response, depot: &mut Depot) {
             return fail(
                 res,
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "E_JOB_FAILED",
+                ErrorCode::JobFailed,
                 &format!("cannot count plugin data: {error}"),
                 Value::Null,
             );
@@ -1337,7 +1340,7 @@ pub async fn lease(req: &mut Request, res: &mut Response, depot: &mut Depot) {
         return fail(
             res,
             StatusCode::INTERNAL_SERVER_ERROR,
-            "E_JOB_FAILED",
+            ErrorCode::JobFailed,
             "service state is missing",
             Value::Null,
         );
@@ -1351,7 +1354,7 @@ pub async fn lease(req: &mut Request, res: &mut Response, depot: &mut Depot) {
             return fail(
                 res,
                 StatusCode::BAD_REQUEST,
-                "E_SCHEMA",
+                ErrorCode::Schema,
                 &format!("invalid lease body: {error}"),
                 Value::Null,
             );

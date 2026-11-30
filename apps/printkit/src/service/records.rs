@@ -8,14 +8,14 @@ use printkit_plugin_api::{
     UsageRow, UsageSink,
 };
 use printkit_protocol::{
-    RecordView, RecordsQuery, RecordsSummaryView, StatsBucketView, StatsGroupView,
+    ErrorCode, RecordView, RecordsQuery, RecordsSummaryView, StatsBucketView, StatsGroupView,
 };
 use printkit_store::{NewPrintRecord, RecordFilter, StatsGroup, StatsQuery, Store};
 use salvo::http::header::HeaderValue;
 use salvo::prelude::*;
 use serde_json::json;
 
-use super::{AppState, admin};
+use super::{AppState, admin, error};
 
 /// Read-only `RecordStore` over the statistics database.
 pub struct StoreRecords {
@@ -241,28 +241,17 @@ fn ok_json<T: serde::Serialize>(res: &mut Response, value: &T) {
 }
 
 fn plain_status(res: &mut Response, status: StatusCode, message: &str) {
-    let code = match status {
-        StatusCode::UNAUTHORIZED => "E_AUTH",
-        StatusCode::BAD_REQUEST => "E_SCHEMA",
-        StatusCode::NOT_FOUND => "E_NOT_FOUND",
-        _ => "E_JOB_FAILED",
-    };
-    res.status_code(status);
-    res.render(Json(
-        json!({ "ok": false, "error": { "code": code, "message": message } }),
-    ));
+    error::respond_status(res, status, message);
 }
 
 fn unsupported(res: &mut Response) {
-    res.status_code(StatusCode::NOT_FOUND);
-    res.render(Json(json!({
-        "ok": false,
-        "error": {
-            "code": "E_UNSUPPORTED",
-            "message": "plugin records is disabled",
-            "detail": { "plugin": "records" }
-        }
-    })));
+    error::respond(
+        res,
+        StatusCode::NOT_FOUND,
+        ErrorCode::Unsupported,
+        "plugin records is disabled",
+        Some(json!({ "plugin": "records" })),
+    );
 }
 
 fn row_view(row: RecordRow) -> RecordView {

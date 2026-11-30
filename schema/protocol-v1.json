@@ -565,6 +565,11 @@
           "type": "string"
         },
         {
+          "const": "E_CONFIG",
+          "description": "The configuration file, environment or persisted settings are invalid.",
+          "type": "string"
+        },
+        {
           "const": "E_PRINTER_NOT_FOUND",
           "description": "No printer carries that name.",
           "type": "string"
@@ -3497,6 +3502,7 @@
     "E_ORIGIN",
     "E_CSRF",
     "E_SCHEMA",
+    "E_CONFIG",
     "E_PRINTER_NOT_FOUND",
     "E_PAPER_UNSUPPORTED",
     "E_JOB_FAILED",

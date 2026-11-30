@@ -21,8 +21,8 @@ use salvo::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::AppState;
 use super::auth::{Rejection, authenticate};
+use super::{AppState, error};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -303,11 +303,11 @@ pub async fn receive(req: &mut Request, res: &mut Response, depot: &mut Depot) {
     let reserved = match result {
         Ok(Ok(reserved)) => reserved,
         Ok(Err(error)) => {
-            let status = status_for(error.code());
+            let status = error::status_for(error::from_wire(error.code()));
             return fail_engine(
                 res,
                 status,
-                code_for(error.code()),
+                error::from_wire(error.code()),
                 error.to_string(),
                 error.detail(),
             );
@@ -460,25 +460,17 @@ fn bearer(req: &Request) -> Option<String> {
 }
 
 fn reject(res: &mut Response, rejection: &Rejection) {
-    let body = json!({
-        "ok": false,
-        "error": {
-            "code": rejection.code.as_str(),
-            "message": rejection.message,
-            "detail": rejection.detail(),
-        }
-    });
-    res.status_code(status_for(rejection.code.as_str()));
-    res.render(Json(body));
+    error::respond(
+        res,
+        error::status_for(rejection.code),
+        rejection.code,
+        rejection.message.clone(),
+        Some(rejection.detail()),
+    );
 }
 
 fn fail(res: &mut Response, status: StatusCode, code: ErrorCode, message: String) {
-    let body = json!({
-        "ok": false,
-        "error": { "code": code.as_str(), "message": message },
-    });
-    res.status_code(status);
-    res.render(Json(body));
+    error::respond(res, status, code, message, None);
 }
 
 /// Error body for an engine rejection, including `detail` such as a pointer.
@@ -489,33 +481,7 @@ fn fail_engine(
     message: String,
     detail: Option<serde_json::Value>,
 ) {
-    let mut error = json!({
-        "code": code.as_str(),
-        "message": message,
-    });
-    if let Some(detail) = detail {
-        error["detail"] = detail;
-    }
-    res.status_code(status);
-    res.render(Json(json!({ "ok": false, "error": error })));
-}
-
-fn status_for(code: &str) -> StatusCode {
-    match code {
-        "E_AUTH" | "E_ORIGIN" => StatusCode::UNAUTHORIZED,
-        "E_TOO_LARGE" => StatusCode::PAYLOAD_TOO_LARGE,
-        "E_SCHEMA" => StatusCode::BAD_REQUEST,
-        "E_PRINTER_NOT_FOUND" => StatusCode::NOT_FOUND,
-        _ => StatusCode::INTERNAL_SERVER_ERROR,
-    }
-}
-
-fn code_for(code: &str) -> ErrorCode {
-    ErrorCode::ALL
-        .iter()
-        .copied()
-        .find(|known| known.as_str() == code)
-        .unwrap_or(ErrorCode::JobFailed)
+    error::respond(res, status, code, message, detail);
 }
 
 #[cfg(test)]

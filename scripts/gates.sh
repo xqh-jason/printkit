@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Local gates 0-18. Gates whose inputs do not exist yet print `skip`; skip never
+# Local gates 0-19. Gates whose inputs do not exist yet print `skip`; skip never
 # counts as a pass. Never use `! grep`: `set -e` exempts commands whose status is
 # inverted, which turns a gate into a no-op. Collect output first, then test it.
 SKIPS=()
@@ -349,6 +349,18 @@ bash tests/scripts/s2_absence_e2e.sh
 #     so `crates/platform` cannot be satisfied by `crates/platform-mac`.
 python3 scripts/check-design-pages.py --selftest
 python3 scripts/check-design-pages.py
+
+# 19. One HTTP error envelope. Every JSON failure on `serve` is built by
+#     `service/error.rs`; a hand-built `{"ok": false, ...}` elsewhere is the
+#     drift this gate exists to catch. Nine modules used to build the same
+#     object and three status→code tables disagreed.
+hits="$(grep -rn -e '"ok": false' -e 'json!({ "error"' apps/printkit/src --include='*.rs' || true)"
+bad="$(printf '%s\n' "$hits" | grep -v 'apps/printkit/src/service/error\.rs' | grep -v '^$' || true)"
+if [ -n "$bad" ]; then
+  printf '%s\n' "$bad"
+  echo "gate 19: HTTP error envelope outside service/error.rs" >&2
+  exit 1
+fi
 
 # A skip is a decision, not a convenience: only entries that can legitimately
 # happen on a supported host stay here. `schema/`, `packages/i18n` and the

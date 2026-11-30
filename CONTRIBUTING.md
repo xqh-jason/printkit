@@ -39,7 +39,7 @@ cargo test --workspace --all-features
 For the local service and desktop app inner loop, use the one-command wrapper:
 `./scripts/dev.sh help` (`setup`, `serve`, `desktop`, `stop`).
 
-The local gate script runs checks 0-18: formatting (nightly), raster and
+The local gate script runs checks 0-19: formatting (nightly), raster and
 loopback bans, CJK/hygiene, `cargo deny`, generated schema/font/i18n artefacts,
 dependency graph and bin/license/lint/dependency-coordinate rules, a
 printer-free PDF and trace chain, the feature matrix, geometry and table

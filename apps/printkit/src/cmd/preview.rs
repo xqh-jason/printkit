@@ -143,11 +143,7 @@ fn own(
 
 fn preview_failure(error: crate::service::preview::PreviewError) -> Failure {
     let code = error.code();
-    let exit_code = match code {
-        ErrorCode::Unsupported => 4,
-        ErrorCode::Schema => 2,
-        _ => 3,
-    };
+    let exit_code = crate::error::exit_code_for(code);
     Failure {
         code: code.as_str(),
         message: error.message(),

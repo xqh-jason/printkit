@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Args, Subcommand};
 use printkit_plugin_host::{PluginLock, PluginsFile, Preset, builtins, load, save};
+use printkit_protocol::ErrorCode;
 use serde_json::Value;
 
 use super::preview::http;
@@ -242,7 +243,7 @@ fn print_result(value: Value, json: bool) -> Result<(), Failure> {
 
 pub(crate) fn connect_failure(message: String) -> Failure {
     Failure::runtime(
-        "E_CONNECT",
+        ErrorCode::Connect.as_str(),
         format!("cannot forward to a running serve: {message}; start `printkit serve` first"),
         3,
     )
@@ -250,30 +251,18 @@ pub(crate) fn connect_failure(message: String) -> Failure {
 
 pub(crate) fn remote_failure(response: &super::preview::HttpResponse) -> Failure {
     let value: Value = serde_json::from_slice(&response.body).unwrap_or(Value::Null);
-    let code = value["error"]["code"].as_str().unwrap_or("E_CONNECT");
+    let code = ErrorCode::from_wire(value["error"]["code"].as_str().unwrap_or(""))
+        .unwrap_or(ErrorCode::JobFailed);
     let message = value["error"]["message"]
         .as_str()
         .unwrap_or("the service refused the plugin change")
         .to_owned();
     let detail = value["error"]["detail"].clone();
-    let exit_code = match code {
-        "E_CONNECT" => 3,
-        "E_CONFIG" => 1,
-        "E_SCHEMA" => 2,
-        "E_UNSUPPORTED" => 4,
-        _ => 3,
-    };
     Failure {
-        code: match code {
-            "E_NOT_FOUND" => "E_NOT_FOUND",
-            "E_CONFIG" => "E_CONFIG",
-            "E_SCHEMA" => "E_SCHEMA",
-            "E_UNSUPPORTED" => "E_UNSUPPORTED",
-            _ => "E_JOB_FAILED",
-        },
+        code: code.as_str(),
         message,
         detail: Some(detail),
-        exit_code,
+        exit_code: crate::error::exit_code_for(code),
     }
 }
 

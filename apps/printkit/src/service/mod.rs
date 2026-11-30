@@ -5,6 +5,7 @@
 
 pub mod admin;
 pub mod auth;
+pub mod error;
 pub mod events;
 pub mod exports;
 pub mod lock;
@@ -27,7 +28,6 @@ use salvo::affix_state;
 use salvo::http::HeaderValue;
 use salvo::prelude::*;
 use salvo::server::ServerHandle;
-use serde_json::json;
 
 use self::admin::Sessions;
 
@@ -472,20 +472,8 @@ pub(crate) async fn json_catcher(
     _depot: &mut Depot,
 ) {
     let status = res.status_code.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-    let code = match status {
-        StatusCode::NOT_FOUND => "E_NOT_FOUND",
-        StatusCode::METHOD_NOT_ALLOWED => "E_PROTOCOL",
-        StatusCode::PAYLOAD_TOO_LARGE => "E_TOO_LARGE",
-        StatusCode::TOO_MANY_REQUESTS => "E_AUTH",
-        StatusCode::FORBIDDEN => "E_ORIGIN",
-        StatusCode::UNAUTHORIZED => "E_AUTH",
-        _ => "E_JOB_FAILED",
-    };
     let message = status.canonical_reason().unwrap_or("request failed");
-    res.render(Json(json!({
-        "ok": false,
-        "error": { "code": code, "message": message }
-    })));
+    error::respond_status(res, status, message);
 }
 
 pub fn router(state: Arc<AppState>) -> Router {

@@ -32,7 +32,7 @@ Owner paths: `crates/protocol`.
 |---|---|
 | `crates/protocol/src/envelope.rs` | Handshake, request/response envelopes, scopes, capabilities, job state |
 | `crates/protocol/src/methods.rs` | `METHODS`: 17 descriptors plus params/results |
-| `crates/protocol/src/code.rs` | `ErrorCode`, `WarningCode` |
+| `crates/protocol/src/code.rs` | `ErrorCode`, `WarningCode`, and `from_wire` parsing |
 | `crates/protocol/src/types.rs` | Platform, printer, paper, job status and error views |
 | `crates/protocol/src/observability.rs` | Trace, records and statistics wire types |
 | `crates/protocol/tests/typescript.rs` | Generated-binding drift test |
@@ -46,6 +46,10 @@ Owner paths: `crates/protocol`.
   print token.
 - Unknown fields are rejected at the envelope, so a client typo is an error
   rather than a silently ignored parameter.
+- A code a server emits exists in `ErrorCode::ALL`; `E_CONFIG` is part of the
+  table because the plugin admin API reports a broken registry file. Servers
+  parse client strings through `ErrorCode::from_wire`, never through a local
+  table.
 - `hello` carries enough for the server to reject a foreign origin before any
   document is accepted; gate 9d feeds the real handshake through the published
   schema.
@@ -61,5 +65,7 @@ bash tests/scripts/ws_handshake_limits.sh
 
 ## Change log
 
+- 2026-11-30: added `E_CONFIG` and `ErrorCode::from_wire`; the plugin API had
+  emitted `E_CONFIG` while the enum could not represent it.
 - 2026-11-25: page created. Method count (17) and version (1) read from the
   current table.

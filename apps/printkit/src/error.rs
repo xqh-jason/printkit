@@ -1,6 +1,7 @@
 //! CLI failure reporting. Errors are English, as everything inside the repo.
 
 use printkit_facade::{EngineError, PlatformError};
+use printkit_protocol::ErrorCode;
 use serde_json::json;
 
 use crate::config::ConfigError;
@@ -14,10 +15,22 @@ pub struct Failure {
     pub exit_code: u8,
 }
 
+/// Shell exit status for a wire code. 1 is a configuration mistake, 2 a
+/// document/input failure, 4 a host that cannot render at all; anything else
+/// is a job failure (3). Unknown codes are job failures too, never successes.
+pub fn exit_code_for(code: ErrorCode) -> u8 {
+    match code {
+        ErrorCode::Config => 1,
+        ErrorCode::Schema => 2,
+        ErrorCode::Unsupported => 4,
+        _ => 3,
+    }
+}
+
 impl Failure {
     pub fn from_config(error: ConfigError) -> Self {
         Self {
-            code: "E_CONFIG",
+            code: ErrorCode::Config.as_str(),
             detail: Some(json!({ "key": error.key, "message": error.message })),
             message: error.to_string(),
             exit_code: 1,
@@ -27,7 +40,7 @@ impl Failure {
     /// Usage or configuration mistake on the command line.
     pub fn usage(message: impl Into<String>) -> Self {
         Self {
-            code: "E_CONFIG",
+            code: ErrorCode::Config.as_str(),
             message: message.into(),
             detail: None,
             exit_code: 1,
@@ -38,7 +51,7 @@ impl Failure {
     /// document structure.
     pub fn schema(message: impl Into<String>) -> Self {
         Self {
-            code: "E_SCHEMA",
+            code: ErrorCode::Schema.as_str(),
             message: message.into(),
             detail: None,
             exit_code: 2,
@@ -46,14 +59,8 @@ impl Failure {
     }
 
     pub fn from_engine(error: EngineError) -> Self {
-        let exit_code = match error.code() {
-            "E_CONFIG" => 1,
-            "E_SCHEMA" => 2,
-            // Exit 4 means the host cannot render at all, as opposed to a
-            // failure while rendering this job.
-            "E_UNSUPPORTED" => 4,
-            _ => 3,
-        };
+        let exit_code =
+            exit_code_for(ErrorCode::from_wire(error.code()).unwrap_or(ErrorCode::JobFailed));
         // Schema failures carry the JSON Pointer; an unsupported PDF object
         // carries its object number. The engine decides which detail applies.
         let detail = error.detail();
@@ -68,20 +75,22 @@ impl Failure {
     /// A print-system failure, for commands that never render a document.
     pub fn from_platform(error: PlatformError) -> Self {
         let (code, exit_code) = match &error {
-            PlatformError::Unsupported(_) | PlatformError::Unavailable(_) => ("E_UNSUPPORTED", 4),
-            PlatformError::Timeout(_) => ("E_TIMEOUT", 3),
+            PlatformError::Unsupported(_) | PlatformError::Unavailable(_) => {
+                (ErrorCode::Unsupported, 4)
+            }
+            PlatformError::Timeout(_) => (ErrorCode::Timeout, 3),
             PlatformError::PrinterNotFound(_) | PlatformError::NoDefaultPrinter => {
-                ("E_PRINTER_NOT_FOUND", 3)
+                (ErrorCode::PrinterNotFound, 3)
             }
-            PlatformError::CancelUnsupported => ("E_CANCEL_UNSUPPORTED", 3),
-            PlatformError::RawUnsupported(_) => ("E_RAW_UNSUPPORTED", 3),
+            PlatformError::CancelUnsupported => (ErrorCode::CancelUnsupported, 3),
+            PlatformError::RawUnsupported(_) => (ErrorCode::RawUnsupported, 3),
             PlatformError::WindowNotFound(_) | PlatformError::JobNotFound { .. } => {
-                ("E_NOT_FOUND", 3)
+                (ErrorCode::NotFound, 3)
             }
-            PlatformError::Print(_) | PlatformError::Render(_) => ("E_JOB_FAILED", 3),
+            PlatformError::Print(_) | PlatformError::Render(_) => (ErrorCode::JobFailed, 3),
         };
         Self {
-            code,
+            code: code.as_str(),
             message: error.to_string(),
             detail: None,
             exit_code,
@@ -102,7 +111,7 @@ impl Failure {
     /// Local IO failure, for example an unwritable output path.
     pub fn io(message: impl Into<String>) -> Self {
         Self {
-            code: "E_JOB_FAILED",
+            code: ErrorCode::JobFailed.as_str(),
             message: message.into(),
             detail: None,
             exit_code: 3,
@@ -112,7 +121,7 @@ impl Failure {
     /// The host cannot satisfy the request at all (renderer unavailable).
     pub fn environment(message: impl Into<String>) -> Self {
         Self {
-            code: "E_UNSUPPORTED",
+            code: ErrorCode::Unsupported.as_str(),
             message: message.into(),
             detail: None,
             exit_code: 4,

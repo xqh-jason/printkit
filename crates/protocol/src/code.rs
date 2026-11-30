@@ -28,6 +28,9 @@ pub enum ErrorCode {
     /// The document failed the structural or the semantic layer.
     #[serde(rename = "E_SCHEMA")]
     Schema,
+    /// The configuration file, environment or persisted settings are invalid.
+    #[serde(rename = "E_CONFIG")]
+    Config,
     /// No printer carries that name.
     #[serde(rename = "E_PRINTER_NOT_FOUND")]
     PrinterNotFound,
@@ -71,12 +74,13 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in the order of the published error table.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Connect,
         Self::Auth,
         Self::Origin,
         Self::Csrf,
         Self::Schema,
+        Self::Config,
         Self::PrinterNotFound,
         Self::PaperUnsupported,
         Self::JobFailed,
@@ -100,6 +104,7 @@ impl ErrorCode {
             Self::Origin => "E_ORIGIN",
             Self::Csrf => "E_CSRF",
             Self::Schema => "E_SCHEMA",
+            Self::Config => "E_CONFIG",
             Self::PrinterNotFound => "E_PRINTER_NOT_FOUND",
             Self::PaperUnsupported => "E_PAPER_UNSUPPORTED",
             Self::JobFailed => "E_JOB_FAILED",
@@ -114,6 +119,16 @@ impl ErrorCode {
             Self::RenderCrash => "E_RENDER_CRASH",
             Self::AlreadyRunning => "E_ALREADY_RUNNING",
         }
+    }
+
+    /// Parse the wire spelling back into the enum, or `None` when this build
+    /// does not know the code. Unknown codes from a newer service stay opaque
+    /// strings on the client; a server maps them to a typed fallback.
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|code| code.as_str() == value)
     }
 }
 
@@ -200,6 +215,14 @@ mod tests {
             assert_eq!(value.as_str(), Some(code.as_str()));
             assert!(code.as_str().starts_with("W_"));
         }
+    }
+
+    #[test]
+    fn wire_spelling_round_trips() {
+        for code in ErrorCode::ALL {
+            assert_eq!(ErrorCode::from_wire(code.as_str()), Some(code));
+        }
+        assert_eq!(ErrorCode::from_wire("E_NOT_A_CODE"), None);
     }
 
     #[test]

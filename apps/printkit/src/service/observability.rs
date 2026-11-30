@@ -27,7 +27,7 @@ use time::{Date, Duration, OffsetDateTime};
 use tokio::sync::mpsc::Sender;
 use tokio::sync::mpsc::error::TrySendError;
 
-use super::{AppState, admin};
+use super::{AppState, admin, error};
 
 const LIVE_POLL_MS: u64 = 400;
 
@@ -461,18 +461,7 @@ fn ok_json<T: serde::Serialize>(res: &mut Response, value: &T) {
 }
 
 fn plain_status(res: &mut Response, status: StatusCode, message: &str) {
-    let code = match status {
-        StatusCode::UNAUTHORIZED => "E_AUTH",
-        StatusCode::FORBIDDEN => "E_ORIGIN",
-        StatusCode::BAD_REQUEST => "E_SCHEMA",
-        StatusCode::NOT_FOUND => "E_NOT_FOUND",
-        StatusCode::TOO_MANY_REQUESTS => "E_AUTH",
-        _ => "E_JOB_FAILED",
-    };
-    res.status_code(status);
-    res.render(Json(
-        json!({ "ok": false, "error": { "code": code, "message": message } }),
-    ));
+    error::respond_status(res, status, message);
 }
 
 #[cfg(test)]

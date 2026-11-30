@@ -42,11 +42,11 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast;
 use tokio::sync::mpsc::{Receiver, channel};
 
-use super::AppState;
 use super::auth::{Rejection, Session, authenticate};
 use super::events::JobEventHub;
 use super::observability::{self, ObservabilityError, TracePlan};
 use super::preview::PreviewError;
+use super::{AppState, error};
 
 /// One process-wide connection budget, matching the security model.
 const MAX_CONNECTIONS: usize = 8;
@@ -1404,7 +1404,7 @@ fn job_state(phase: JobPhase) -> JobState {
 
 fn job_error(failure: JobFailure) -> JobError {
     JobError {
-        code: error_code(failure.code),
+        code: error::from_wire(failure.code),
         message: failure.message,
     }
 }
@@ -2217,7 +2217,7 @@ pub(crate) fn send_job_event(
             progress: None,
             warnings: Vec::new(),
             error: Some(ErrorBody {
-                code: error_code(failure.code),
+                code: error::from_wire(failure.code),
                 message: failure.message.clone(),
                 detail: failure.detail.clone(),
             }),
@@ -2425,15 +2425,7 @@ where
 }
 
 fn engine_code(error: &EngineError) -> ErrorCode {
-    error_code(error.code())
-}
-
-fn error_code(code: &str) -> ErrorCode {
-    ErrorCode::ALL
-        .iter()
-        .copied()
-        .find(|known| known.as_str() == code)
-        .unwrap_or(ErrorCode::JobFailed)
+    error::from_wire(error.code())
 }
 
 fn error_response(

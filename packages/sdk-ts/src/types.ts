@@ -293,7 +293,7 @@ detail?: unknown, };
 /**
  * A request that failed. Every failure has exactly one code.
  */
-export type ErrorCode = "E_CONNECT" | "E_AUTH" | "E_ORIGIN" | "E_CSRF" | "E_SCHEMA" | "E_PRINTER_NOT_FOUND" | "E_PAPER_UNSUPPORTED" | "E_JOB_FAILED" | "E_TIMEOUT" | "E_PROTOCOL" | "E_UNSUPPORTED" | "E_CANCEL_UNSUPPORTED" | "E_RAW_UNSUPPORTED" | "E_PDF_ENCRYPTED" | "E_NOT_FOUND" | "E_TOO_LARGE" | "E_RENDER_CRASH" | "E_ALREADY_RUNNING";
+export type ErrorCode = "E_CONNECT" | "E_AUTH" | "E_ORIGIN" | "E_CSRF" | "E_SCHEMA" | "E_CONFIG" | "E_PRINTER_NOT_FOUND" | "E_PAPER_UNSUPPORTED" | "E_JOB_FAILED" | "E_TIMEOUT" | "E_PROTOCOL" | "E_UNSUPPORTED" | "E_CANCEL_UNSUPPORTED" | "E_RAW_UNSUPPORTED" | "E_PDF_ENCRYPTED" | "E_NOT_FOUND" | "E_TOO_LARGE" | "E_RENDER_CRASH" | "E_ALREADY_RUNNING";
 
 /**
  * `doc.exportPdf` parameters. `path` is relative and must stay inside the data

@@ -37,6 +37,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/main.rs` | Argument parsing, dispatch, exit codes |
 | `apps/printkit/src/cmd/*.rs` | One module per subcommand |
 | `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
+| `apps/printkit/src/service/error.rs` | The one HTTP error envelope; status↔code tables and wire-code parsing |
 | `apps/printkit/src/service/mod.rs` | `AppState`, router, wiring of store/engine/trace |
 | `apps/printkit/src/service/ws.rs` | Frame handling, dispatch to engine methods, job events |
 | `apps/printkit/src/service/admin.rs` | Pairing, sessions, origins, tokens, job control |
@@ -45,6 +46,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/service/print_batch.rs` | `POST /print/batch` multipart receive |
 | `apps/printkit/src/service/observability.rs` | Trace subscribe/tail, logs export |
 | `apps/printkit/src/service/records.rs` | Records HTTP views and CSV |
+| `apps/printkit/src/error.rs` | CLI `Failure`, exit-code table and JSON error output |
 | `apps/printkit/src/service/preview.rs` | `PreviewManager`, window ownership |
 | `crates/facade/src/lib.rs` | The only crate that picks `platform-mac` or `platform-win` |
 
@@ -60,6 +62,10 @@ Owner paths: `apps/printkit`, `crates/facade`.
   never buffers an entire multipart body in memory.
 - A document-triggered error produces a protocol error envelope with a stable
   code, never a panic or a dropped socket.
+- Every HTTP failure uses one envelope (`ok: false`, `error.code`,
+  `error.message`, optional `error.detail`) built by `service/error.rs`; gate
+  19 rejects a hand-built one. A code emitted by a handler exists in
+  `ErrorCode::ALL` (`E_CONFIG` included), so a client can always parse it.
 - Graceful shutdown stops accepting, drains jobs, closes previews and releases
   the lock. `SIGTERM` and `SIGINT` both take that path.
 
@@ -67,7 +73,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 
 ```sh
 cargo test --workspace --all-features
-bash scripts/gates.sh          # 9, 9b, 9c, 9d, 11, 15, 17
+bash scripts/gates.sh          # 9, 9b, 9c, 9d, 11, 15, 17, 19
 bash tests/scripts/pairing_e2e.sh
 bash tests/scripts/ws_handshake_limits.sh
 bash tests/scripts/ws_idle_limits.sh
@@ -79,5 +85,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: `service/error.rs` became the only HTTP error envelope; the
+  nine per-module builders and three status→code tables were deleted. The CLI
+  exit-code table and `ErrorCode::from_wire` replaced the local copies.
 - 2026-11-25: page created. Configuration precedence and the lock/inode rule
   recorded from `config.rs` and `service/lock.rs`.

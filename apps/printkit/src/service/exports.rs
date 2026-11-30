@@ -13,10 +13,9 @@ use printkit_protocol::ErrorCode;
 use salvo::http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, HOST};
 use salvo::http::{HeaderValue, Method, StatusCode};
 use salvo::prelude::*;
-use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::AppState;
+use super::{AppState, error};
 
 /// Why an export file could not be served.
 #[derive(Debug, PartialEq, Eq)]
@@ -200,14 +199,7 @@ fn host_is_local(state: &AppState, req: &Request) -> bool {
 /// Error bodies on this route are JSON too, so a browser integration can
 /// branch on `code` instead of string-matching `text/plain`.
 fn fail(res: &mut Response, status: StatusCode, code: ErrorCode, message: &str) {
-    res.status_code(status);
-    res.headers_mut().insert(
-        CONTENT_TYPE,
-        HeaderValue::from_static("application/json; charset=utf-8"),
-    );
-    res.render(Text::Json(
-        json!({ "ok": false, "error": { "code": code.as_str(), "message": message } }).to_string(),
-    ));
+    error::respond(res, status, code, message, None);
 }
 
 #[handler]

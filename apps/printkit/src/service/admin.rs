@@ -18,11 +18,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use time::{Duration, OffsetDateTime};
 
-use super::AppState;
 use super::auth::scope_names;
 use super::lock::{
     CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE, constant_time_eq, new_access_token, random_secret,
 };
+use super::{AppState, error};
 
 const SESSION_HOURS: i64 = 8;
 
@@ -122,11 +122,12 @@ pub async fn login(req: &mut Request, res: &mut Response, depot: &mut Depot) {
         }
     };
     if !login_allowed(&state) {
-        return respond(
+        return error::respond(
             res,
             StatusCode::TOO_MANY_REQUESTS,
-            json!({ "error": { "code": "E_AUTH", "message": "too many failed logins; wait a minute" } })
-                .to_string(),
+            ErrorCode::Auth,
+            "too many failed logins; wait a minute",
+            None,
         );
     }
     if !constant_time_eq(&body.token, &state.admin_token) {
@@ -368,21 +369,23 @@ pub async fn revoke_token(req: &mut Request, res: &mut Response, depot: &mut Dep
         .param::<String>("tokenId")
         .and_then(|value| value.parse::<i64>().ok())
     else {
-        return respond(
+        return error::respond(
             res,
             StatusCode::BAD_REQUEST,
-            json!({ "error": { "code": "E_SCHEMA", "message": "tokenId must be an integer" } })
-                .to_string(),
+            ErrorCode::Schema,
+            "tokenId must be an integer",
+            None,
         );
     };
     let store = state.store.clone();
     match tokio::task::spawn_blocking(move || store.revoke_token(id)).await {
         Ok(Ok(true)) => ok(res, json!({ "id": id, "revoked": true })),
-        Ok(Ok(false)) => respond(
+        Ok(Ok(false)) => error::respond(
             res,
             StatusCode::NOT_FOUND,
-            json!({ "error": { "code": "E_NOT_FOUND", "message": "unknown or already revoked token" } })
-                .to_string(),
+            ErrorCode::NotFound,
+            "unknown or already revoked token",
+            None,
         ),
         _ => internal_error(res, "cannot revoke the token"),
     }
@@ -708,33 +711,20 @@ fn ok(res: &mut Response, body: Value) {
 }
 
 fn bad_request(res: &mut Response, code: ErrorCode, message: impl AsRef<str>) {
-    respond(
-        res,
-        StatusCode::BAD_REQUEST,
-        json!({ "ok": false, "error": { "code": code.as_str(), "message": message.as_ref() } })
-            .to_string(),
-    );
+    error::respond(res, StatusCode::BAD_REQUEST, code, message.as_ref(), None);
 }
 
 pub(crate) fn deny(res: &mut Response, denial: WriteDenied) {
-    let code = denial.code();
-    let message = denial.message();
-    respond(
-        res,
-        denial.status(),
-        json!({ "ok": false, "error": { "code": code.as_str(), "message": message } }).to_string(),
-    );
+    error::respond(res, denial.status(), denial.code(), denial.message(), None);
 }
 
 fn internal_error(res: &mut Response, message: &str) {
-    respond(
+    error::respond(
         res,
         StatusCode::INTERNAL_SERVER_ERROR,
-        json!({
-            "ok": false,
-            "error": { "code": "E_JOB_FAILED", "message": message }
-        })
-        .to_string(),
+        ErrorCode::JobFailed,
+        message,
+        None,
     );
 }
 
@@ -813,11 +803,12 @@ pub async fn job_status(req: &mut Request, res: &mut Response, depot: &mut Depot
     };
     let id = printkit_facade::JobId::from(job_id.clone());
     let Some(status) = state.pool.status(&id) else {
-        return respond(
+        return error::respond(
             res,
             StatusCode::NOT_FOUND,
-            json!({ "ok": false, "error": { "code": "E_NOT_FOUND", "message": format!("unknown job: {job_id}") } })
-                .to_string(),
+            ErrorCode::NotFound,
+            format!("unknown job: {job_id}"),
+            None,
         );
     };
     let phase = match status.phase {
@@ -868,25 +859,29 @@ pub async fn job_cancel(req: &mut Request, res: &mut Response, depot: &mut Depot
     };
     let id = printkit_facade::JobId::from(job_id.clone());
     let Some(control) = state.print_jobs.get(&id) else {
-        return respond(
+        return error::respond(
             res,
             StatusCode::NOT_FOUND,
-            json!({ "ok": false, "error": { "code": "E_NOT_FOUND", "message": format!("unknown job: {job_id}") } })
-                .to_string(),
+            ErrorCode::NotFound,
+            format!("unknown job: {job_id}"),
+            None,
         );
     };
     control.request_cancel();
     if let Some(submitted) = control.submitted() {
         let backend = Arc::clone(&state.print_backend);
-        return match tokio::task::spawn_blocking(move || backend.cancel_submitted(&submitted))
-            .await
+        return match tokio::task::spawn_blocking(move || backend.cancel_submitted(&submitted)).await
         {
-            Ok(Ok(())) => ok(res, json!({ "ok": true, "jobId": job_id, "cancelled": true })),
-            Ok(Err(error)) => respond(
+            Ok(Ok(())) => ok(
+                res,
+                json!({ "ok": true, "jobId": job_id, "cancelled": true }),
+            ),
+            Ok(Err(error)) => error::respond(
                 res,
                 StatusCode::CONFLICT,
-                json!({ "ok": false, "error": { "code": "E_CANCEL_UNSUPPORTED", "message": error.to_string() } })
-                    .to_string(),
+                ErrorCode::CancelUnsupported,
+                error.to_string(),
+                None,
             ),
             Err(error) => internal_error(res, &format!("the cancel task failed: {error}")),
         };
@@ -894,14 +889,16 @@ pub async fn job_cancel(req: &mut Request, res: &mut Response, depot: &mut Depot
     match state.pool.cancel_job(&id) {
         Some(printkit_facade::CancelDisposition::Queued)
         | Some(printkit_facade::CancelDisposition::Requested)
-        | Some(printkit_facade::CancelDisposition::ExternalQueued) => {
-            ok(res, json!({ "ok": true, "jobId": job_id, "cancelled": true }))
-        }
-        Some(printkit_facade::CancelDisposition::Terminal) | None => respond(
+        | Some(printkit_facade::CancelDisposition::ExternalQueued) => ok(
+            res,
+            json!({ "ok": true, "jobId": job_id, "cancelled": true }),
+        ),
+        Some(printkit_facade::CancelDisposition::Terminal) | None => error::respond(
             res,
             StatusCode::NOT_FOUND,
-            json!({ "ok": false, "error": { "code": "E_NOT_FOUND", "message": format!("job {job_id} already finished") } })
-                .to_string(),
+            ErrorCode::NotFound,
+            format!("job {job_id} already finished"),
+            None,
         ),
     }
 }
