@@ -36,7 +36,7 @@ mod pool;
 mod print;
 mod raw;
 
-pub use export_path::ExportPathError;
+pub use export_path::{ExportMode, ExportPathError, resolve as resolve_export_path};
 #[cfg(feature = "url-fetch")]
 pub use fetch::Fetcher;
 pub use fetch::{FetchError, FetchPolicy};
@@ -1708,7 +1708,7 @@ pub fn export_pdf_to_path(
     let started = Instant::now();
     let tracer = Tracer::new(sink.as_ref(), trace_id.clone());
     emit_recv(&tracer, input, None);
-    let target = match export_path::resolve(data_dir, path) {
+    let target = match export_path::resolve(data_dir, path, export_path::ExportMode::Write) {
         Ok(target) => target,
         Err(error) => {
             report_failure(

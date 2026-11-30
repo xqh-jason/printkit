@@ -176,7 +176,35 @@ Evidence:
 - Not run: `stats --from/--to` end to end; the unit tests cover the parse and
   the store compares through `julianday`.
 
+## Round 7 — one resolver for export reads and writes — 2026-11-30
+
+Two resolvers claimed the same "stays under `<data-dir>/exports`" invariant;
+the read side decoded a percent once and rejected trailing dots, the write
+side did neither. The rules had already drifted.
+
+Landed:
+
+- `ExportPathError` gained `NotFound` (`E_NOT_FOUND`).
+- `resolve(data_dir, value, ExportMode::{Write,Read})` owns the shared
+  traversal and trailing-dot rules. `Write` creates and re-checks directories;
+  `Read` canonicalises an existing regular file and creates nothing.
+- The service keeps only the single percent-decode and capability-URL signing;
+  `resolve_export_file` delegates to the engine.
+- The facade re-exports `ExportMode` and `resolve_export_path`; ADR 0004 records
+  the decision.
+
+Evidence:
+
+- `cargo test -p printkit-engine -p printkit --all-features`: **268 passed,
+  1 ignored** (7 suites), including the existing read-path tests
+  (`100%25.pdf`, `100%.pdf`, `100%2525.pdf`, trailing dot, symlink escape).
+- `cargo clippy -p printkit-engine -p printkit --all-features --all-targets
+  -- -D warnings`: clean.
+- `PRINTKIT_BIN=…/target/debug/printkit bash tests/scripts/pairing_e2e.sh`: OK
+  (export capability URL, escape refused with `E_SCHEMA`).
+- Not run: `scripts/gates.sh` end to end.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: export-path
-resolver unification, trace sink factory, gate 18 relative-path resolution.
+See [`task-pool.md`](task-pool.md). High-confidence next work: trace sink
+factory, gate 18 relative-path resolution, and the decisions in the pool.

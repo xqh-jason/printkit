@@ -16,14 +16,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use printkit_engine::{
-    BatchPart, CancelDisposition, EngineError, ExportPathError, ExportResult, ExportedFile,
-    FetchPolicy, HostFactory, JobFailure, JobFinishHook, JobHooks, JobId, JobOutcome, JobPhase,
-    JobPriority, JobStatus, JobUpdate, JobUpdateHook, MAX_FETCH_BYTES, PoolConfig, PreparedRender,
-    PreviewRender, PrintBatch, PrintControl, PrintDone, PrintJobs, PrintPdf, QueueTiming, RawDone,
-    RawSend, RenderFailure, RenderPool, RenderReport, Reservation, ReserveError, ReservedPrint,
-    ReservedPrintJob, UsageRecorder, Warning, begin_print_batch, begin_print_pdf, begin_raw_send,
-    export_pdf_to_path, limits, prepare_preview, print_batch_now, print_document_now,
-    print_pdf_now, raw_send_now, reserve_print, trace_preview_refusal,
+    BatchPart, CancelDisposition, EngineError, ExportMode, ExportPathError, ExportResult,
+    ExportedFile, FetchPolicy, HostFactory, JobFailure, JobFinishHook, JobHooks, JobId, JobOutcome,
+    JobPhase, JobPriority, JobStatus, JobUpdate, JobUpdateHook, MAX_FETCH_BYTES, PoolConfig,
+    PreparedRender, PreviewRender, PrintBatch, PrintControl, PrintDone, PrintJobs, PrintPdf,
+    QueueTiming, RawDone, RawSend, RenderFailure, RenderPool, RenderReport, Reservation,
+    ReserveError, ReservedPrint, ReservedPrintJob, UsageRecorder, Warning, begin_print_batch,
+    begin_print_pdf, begin_raw_send, export_pdf_to_path, limits, prepare_preview, print_batch_now,
+    print_document_now, print_pdf_now, raw_send_now, reserve_print, resolve_export_path,
+    trace_preview_refusal,
 };
 pub use printkit_platform::{
     HtmlPrintJob, PaperInfo, PlatformError, PreviewActions, PreviewRequest, PrintJob,

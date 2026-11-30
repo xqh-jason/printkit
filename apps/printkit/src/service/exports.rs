@@ -7,8 +7,9 @@
 //! confines reads to canonical paths under `exports/` (blocks traversal and
 //! symlink escapes).
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
+use printkit_facade::{ExportMode, ExportPathError, resolve_export_path};
 use printkit_protocol::ErrorCode;
 use salvo::http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, HOST};
 use salvo::http::{HeaderValue, Method, StatusCode};
@@ -69,41 +70,10 @@ pub fn resolve_export_file(data_dir: &Path, rest: &str) -> Result<PathBuf, Expor
         return Err(ExportReadError::Invalid);
     }
     let rest = decode_export_path(rest).ok_or(ExportReadError::Invalid)?;
-    let request = Path::new(&rest);
-    if request.is_absolute() {
-        return Err(ExportReadError::Invalid);
-    }
-    let mut relative = PathBuf::new();
-    for component in request.components() {
-        match component {
-            Component::Normal(name) => {
-                // Windows strips trailing dots, so `name.` can alias `name`;
-                // refuse the variant instead of resolving a different file.
-                if name.to_string_lossy().ends_with('.') {
-                    return Err(ExportReadError::Invalid);
-                }
-                relative.push(name);
-            }
-            Component::CurDir | Component::ParentDir => return Err(ExportReadError::Invalid),
-            Component::RootDir | Component::Prefix(_) => return Err(ExportReadError::Invalid),
-        }
-    }
-    if relative.as_os_str().is_empty() {
-        return Err(ExportReadError::Invalid);
-    }
-
-    let exports = data_dir.join("exports");
-    let canonical_exports =
-        std::fs::canonicalize(&exports).map_err(|_| ExportReadError::NotFound)?;
-    let target = canonical_exports.join(relative);
-    let canonical_target = std::fs::canonicalize(&target).map_err(|_| ExportReadError::NotFound)?;
-    if !canonical_target.starts_with(&canonical_exports) {
-        return Err(ExportReadError::Invalid);
-    }
-    if !canonical_target.is_file() {
-        return Err(ExportReadError::NotFound);
-    }
-    Ok(canonical_target)
+    resolve_export_path(data_dir, &rest, ExportMode::Read).map_err(|error| match error {
+        ExportPathError::NotFound { .. } => ExportReadError::NotFound,
+        _ => ExportReadError::Invalid,
+    })
 }
 
 /// Browser-readable exports are capability URLs: the link carries the exact

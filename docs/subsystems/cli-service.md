@@ -48,6 +48,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/service/print_batch.rs` | `POST /print/batch` multipart receive |
 | `apps/printkit/src/service/observability.rs` | Trace subscribe/tail, logs export |
 | `apps/printkit/src/service/records.rs` | Records HTTP views and CSV |
+| `apps/printkit/src/service/exports.rs` | Capability URLs; URL decode once, then the engine's `ExportMode::Read` resolver |
 | `apps/printkit/src/error.rs` | CLI `Failure`, exit-code table and JSON error output |
 | `apps/printkit/src/service/preview.rs` | `PreviewManager`, window ownership |
 | `crates/facade/src/lib.rs` | The only crate that picks `platform-mac` or `platform-win` |
@@ -89,6 +90,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: export reads call the engine resolver in `Read` mode; the
+  service keeps only the single percent-decode at the HTTP boundary.
 - 2026-11-30: `time_range.rs` replaced the three date-bound parsers; date-only
   bounds stay UTC midnight and an upper bound still includes the whole day.
 - 2026-11-30: added `env.rs` as the one environment registry; the four
