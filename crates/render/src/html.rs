@@ -53,12 +53,14 @@ pub struct Rendered {
 /// Every page becomes a `.page` box at its own paper size. The `@page` rule
 /// only describes the first page for screen layout; the host captures each
 /// box's rectangle separately, so a PDF may mix paper sizes.
-pub fn to_html(validated: &Validated) -> Result<String, RenderError> {
+#[cfg(test)]
+pub(crate) fn to_html(validated: &Validated) -> Result<String, RenderError> {
     render_document(validated).map(|rendered| rendered.html)
 }
 
 /// Serialise the document using bodies fetched by the engine.
-pub fn render_document_with(
+#[cfg(test)]
+pub(crate) fn render_document_with(
     validated: &Validated,
     fetched: &Fetched,
 ) -> Result<Rendered, RenderError> {
@@ -124,7 +126,8 @@ pub fn render_document_with_heights(
 /// A document whose `html` items only carry inline markup needs no network; a
 /// `url` item fails with [`RenderError::MissingFetch`] rather than rendering an
 /// empty frame.
-pub fn render_document(validated: &Validated) -> Result<Rendered, RenderError> {
+#[cfg(test)]
+pub(crate) fn render_document(validated: &Validated) -> Result<Rendered, RenderError> {
     render_document_with(validated, &Fetched::default())
 }
 

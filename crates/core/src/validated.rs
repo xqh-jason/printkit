@@ -19,11 +19,6 @@ impl Validated {
     pub fn document(&self) -> &Document {
         &self.0
     }
-
-    /// Unwrap back into the plain document.
-    pub fn into_document(self) -> Document {
-        self.0
-    }
 }
 
 impl Document {

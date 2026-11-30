@@ -69,8 +69,40 @@ Evidence:
 - Gate 18 selftest and page check: OK; `bash -n scripts/gates.sh`: OK.
 - Not run: desktop `check:size` (needs a fresh Vite build), GitHub CI.
 
+## Round 3 — delete dead and shallow public API — 2026-11-30
+
+The audit found public items with no caller outside their crate tests. The
+crusts are unpublished; the binary is the product, so a public API that nothing
+uses is maintenance weight, not a contract.
+
+Landed:
+
+- Removed `TextItem`/`Item::as_text`, `PageSpec::paper_name` and
+  `Validated::into_document` from `core`.
+- Removed `pdf::assemble`; narrowed `PdfDocument`, `PDF_MAGIC` and `is_pdf` to
+  `pub(crate)`; made the test-only `append_content` `#[cfg(test)]`.
+- Removed `schema::write_repository`; narrowed `render`, `repository_dir`,
+  `document_schema` and `protocol_schema` to `pub(crate)`.
+- `render::to_html`, `render_document` and `render_document_with` are
+  test-only; the engine bench now measures `render_document_with_heights`.
+- `barcode::minimum_quiet_zone_mm` is crate-internal and is the one quiet-zone
+  derivation used by the warning and the SVG margin; negative module width is
+  clamped once.
+
+Evidence:
+
+- `cargo test -p printkit-core -p printkit-render -p printkit-barcode
+  -p printkit-pdf -p printkit-schema --all-features`: **124 passed** (12 suites).
+- `cargo test --workspace --all-features`: **538 passed, 1 ignored, 44 suites**.
+- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean.
+- Rustdoc (`-D warnings -D missing_docs`) for core, render, barcode, pdf,
+  schema and engine: clean.
+- `cargo check --workspace --all-targets --all-features`: 0 errors, 0 warnings.
+- Not run: `scripts/gates.sh` end to end; no PDF artefact check was repeated
+  because the deleted functions were unreachable from a document.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: dead public
-surface deletion, PDF-domain constant consolidation, environment-variable
-registry, date-range parser consolidation.
+See [`task-pool.md`](task-pool.md). High-confidence next work: PDF-domain
+constant consolidation, environment-variable registry, date-range parser
+consolidation, export-path resolver unification.

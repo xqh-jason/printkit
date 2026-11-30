@@ -64,7 +64,12 @@ fn render_text(criterion: &mut Criterion) {
     let validated = document.validated().expect("text benchmark validates");
     criterion.bench_function("bench_render_text", |b| {
         b.iter(|| {
-            printkit_render::to_html(black_box(&validated)).expect("benchmark render succeeds")
+            printkit_render::render_document_with_heights(
+                black_box(&validated),
+                &printkit_render::Fetched::default(),
+                None,
+            )
+            .expect("benchmark render succeeds")
         });
     });
 }
@@ -74,7 +79,12 @@ fn render_html(criterion: &mut Criterion) {
     let validated = document.validated().expect("vector benchmark validates");
     criterion.bench_function("bench_render_html", |b| {
         b.iter(|| {
-            printkit_render::to_html(black_box(&validated)).expect("benchmark render succeeds")
+            printkit_render::render_document_with_heights(
+                black_box(&validated),
+                &printkit_render::Fetched::default(),
+                None,
+            )
+            .expect("benchmark render succeeds")
         });
     });
 }

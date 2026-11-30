@@ -79,7 +79,7 @@ pub enum SchemaError {
 }
 
 /// The schema directory at the workspace root.
-pub fn repository_dir() -> PathBuf {
+pub(crate) fn repository_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(Path::parent)
@@ -129,7 +129,7 @@ fn published_dir_for(executable: &Path) -> Option<PathBuf> {
 }
 
 /// Render both contracts as pretty JSON with a trailing newline.
-pub fn render() -> Result<BTreeMap<&'static str, String>, SchemaError> {
+pub(crate) fn render() -> Result<BTreeMap<&'static str, String>, SchemaError> {
     let mut rendered = BTreeMap::new();
     for (name, document) in [
         (DOCUMENT_SCHEMA_FILE, document_schema()),
@@ -162,14 +162,14 @@ pub fn write_to(dir: &Path) -> Result<Vec<PathBuf>, SchemaError> {
 }
 
 /// The document contract: one root object, every type under `$defs`.
-pub fn document_schema() -> Value {
+pub(crate) fn document_schema() -> Value {
     let mut generator = SchemaGenerator::default();
     let _ = generator.subschema_for::<Document>();
     bundle(document_root(), generator.take_definitions(true))
 }
 
 /// The protocol contract: method table, envelopes and result types.
-pub fn protocol_schema() -> Result<Value, SchemaError> {
+pub(crate) fn protocol_schema() -> Result<Value, SchemaError> {
     let mut generator = SchemaGenerator::default();
     for reference in [
         generator.subschema_for::<Hello>(),
@@ -270,11 +270,6 @@ fn bundle(mut root: Value, definitions: Map<String, Value>) -> Value {
     root
 }
 
-/// Convenience for the CLI: generate into the repository's `schema/` directory.
-pub fn write_repository() -> Result<Vec<PathBuf>, SchemaError> {
-    write_to(&repository_dir())
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -310,8 +305,11 @@ mod tests {
             variants(&schema, "WarningCode"),
             WarningCode::ALL.map(WarningCode::as_str)
         );
-        assert_eq!(variants(&schema, "ErrorCode").len(), 18);
-        assert_eq!(variants(&schema, "WarningCode").len(), 9);
+        assert_eq!(variants(&schema, "ErrorCode").len(), ErrorCode::ALL.len());
+        assert_eq!(
+            variants(&schema, "WarningCode").len(),
+            WarningCode::ALL.len()
+        );
     }
 
     #[test]

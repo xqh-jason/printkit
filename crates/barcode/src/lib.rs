@@ -36,21 +36,22 @@ fn minimum_quiet_zone_modules(kind: BarcodeKind) -> Option<(f64, f64)> {
 }
 
 /// Minimum left/right quiet zone in millimetres for a linear symbology.
-pub fn minimum_quiet_zone_mm(kind: BarcodeKind, bar_width_mm: f64) -> Option<(f64, f64)> {
-    minimum_quiet_zone_modules(kind)
-        .map(|(left, right)| (left * bar_width_mm, right * bar_width_mm))
+///
+/// A zero or negative module width contributes no quiet zone; the callers use
+/// the same clamp so the warning and the rendered margin cannot disagree.
+pub(crate) fn minimum_quiet_zone_mm(kind: BarcodeKind, bar_width_mm: f64) -> Option<(f64, f64)> {
+    let module = bar_width_mm.max(0.0);
+    minimum_quiet_zone_modules(kind).map(|(left, right)| (left * module, right * module))
 }
 
 /// Human-readable shortfall when `quietZone` is below the symbology minimum.
 pub fn quiet_zone_warning(data: &BarcodeData, style: &BarcodeStyle) -> Option<String> {
-    let (left, right) = minimum_quiet_zone_modules(data.kind)?;
     let module = style.bar_width.mm().max(0.0);
     if module <= 0.0 {
         return None;
     }
+    let (required_left, required_right) = minimum_quiet_zone_mm(data.kind, module)?;
     let configured = style.quiet_zone.mm().max(0.0);
-    let required_left = left * module;
-    let required_right = right * module;
     if configured + 0.001 >= required_left.max(required_right) {
         return None;
     }
@@ -125,9 +126,9 @@ pub fn to_svg(data: &BarcodeData, style: &BarcodeStyle, frame: &Frame) -> Result
         let mut module_mm = style.bar_width.mm().max(0.0);
         let mut symbol_width = modules * module_mm;
         let (minimum_left, minimum_right) =
-            minimum_quiet_zone_modules(data.kind).unwrap_or((0.0, 0.0));
-        let mut left_margin = quiet_zone.max(minimum_left * module_mm);
-        let mut right_margin = quiet_zone.max(minimum_right * module_mm);
+            minimum_quiet_zone_mm(data.kind, module_mm).unwrap_or((0.0, 0.0));
+        let mut left_margin = quiet_zone.max(minimum_left);
+        let mut right_margin = quiet_zone.max(minimum_right);
         let total = symbol_width + left_margin + right_margin;
         if total > width && total > 0.0 {
             // Shrink the whole symbol, quiet zone included, so it never
@@ -421,6 +422,10 @@ mod tests {
             Some((2.5, 2.5))
         );
         assert_eq!(minimum_quiet_zone_mm(BarcodeKind::Qr, 0.25), None);
+        assert_eq!(
+            minimum_quiet_zone_mm(BarcodeKind::Ean13, -0.25),
+            Some((0.0, 0.0))
+        );
         let default = BarcodeStyle::default();
         let ean = data(BarcodeKind::Ean13, "4006381333931");
         assert!(quiet_zone_warning(&ean, &default).is_some());

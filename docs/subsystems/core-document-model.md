@@ -59,9 +59,11 @@ cargo run -p printkit -- schema --out /tmp/schema-check && diff -r /tmp/schema-c
 pnpm --dir packages/sdk-ts gen && pnpm --dir packages/sdk-ts test:types
 ```
 
-Gate 5 covers schema drift; the SDK type test fails when `limits.ts` or
-`types.ts` falls behind the schema.
+Gate 5 covers schema drift; gate 5e fails when `limits.ts` or `types.ts` falls
+behind the schema.
 
 ## Change log
 
+- 2026-11-30: removed unused public helpers (`TextItem`/`Item::as_text`,
+  `PageSpec::paper_name`, `Validated::into_document`). No behaviour change.
 - 2026-11-25: page created from the crate's public surface. No code change.

@@ -25,8 +25,8 @@ pub use document::{
 pub use item::{
     BarcodeData, BarcodeKind, BarcodeStyle, Cell, Column, Dim, EcLevel, Frame, HtmlData, HtmlStyle,
     ImageData, ImageFit, ImageStyle, Item, Overflow, PdfData, PdfStyle, ShapeData, ShapeKind,
-    ShapeStyle, TableData, TableFooter, TableStyle, TextAlign, TextData, TextItem, TextRuleLines,
-    TextStyle, VAlign,
+    ShapeStyle, TableData, TableFooter, TableStyle, TextAlign, TextData, TextRuleLines, TextStyle,
+    VAlign,
 };
 pub use limits::*;
 pub use parse::{DocumentError, ParseError, parse, validate_bytes};

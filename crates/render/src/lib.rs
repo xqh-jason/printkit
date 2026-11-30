@@ -20,9 +20,7 @@ mod shape;
 mod table;
 
 pub use fonts::RenderWarning;
-pub use html::{
-    Rendered, render_document, render_document_with, render_document_with_heights, to_html,
-};
+pub use html::{Rendered, render_document_with_heights};
 
 /// Measured height in millimetres for each `<tr>`, keyed by `data-row-key`.
 ///

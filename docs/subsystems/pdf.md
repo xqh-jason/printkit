@@ -33,7 +33,7 @@ Owner paths: `crates/pdf`.
 
 | Path | Behaviour |
 |---|---|
-| `crates/pdf/src/lib.rs` | `PdfDocument`, `assemble`, `assemble_embedded`, `blank_pages`, `is_pdf` |
+| `crates/pdf/src/lib.rs` | Internal `PdfDocument`, `assemble_embedded`, `assemble_embedded_with_title`, `blank_pages`, `is_pdf` |
 | `crates/pdf/src/preflight.rs` | `EmbeddedPdf`, `EmbeddedProblem`: refuse before merge |
 | `crates/pdf/src/merge.rs` | `PtRect`, `EmbeddedPage`, Form XObject construction and content stream |
 | `crates/pdf/src/concat.rs` | `concat`, `concat_with_title`, `page_count` |
@@ -64,5 +64,7 @@ in `tests/baseline/perf.md`.
 
 ## Change log
 
+- 2026-11-30: narrowed the public surface: `PdfDocument`, `PDF_MAGIC` and
+  `is_pdf` are crate-internal and the shallow `assemble` wrapper was deleted.
 - 2026-11-25: page created. Preflight refusal codes and the no-raster rule
   recorded from the current implementation and gate 1.

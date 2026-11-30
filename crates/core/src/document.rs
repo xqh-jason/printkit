@@ -159,24 +159,6 @@ impl PageSpec {
         }
     }
 
-    /// Paper name used by `printers.papers` and paper matching.
-    ///
-    /// Named sizes keep their wire spelling. Custom paper carries its final
-    /// dimensions, because two custom sheets with different sizes are not the
-    /// same paper even when both documents say `size: "custom"`.
-    pub fn paper_name(&self) -> String {
-        match self.size {
-            PageSize::A3 => "A3".to_owned(),
-            PageSize::A4 => "A4".to_owned(),
-            PageSize::A5 => "A5".to_owned(),
-            PageSize::Letter => "Letter".to_owned(),
-            PageSize::Custom => {
-                let (width, height) = self.size_mm();
-                format!("custom:{width}x{height}")
-            }
-        }
-    }
-
     /// Whether the dimensions of a custom page are written landscape.
     pub fn custom_is_landscape(&self) -> bool {
         match (self.width, self.height) {

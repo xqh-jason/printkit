@@ -150,38 +150,6 @@ impl Item {
     }
 }
 
-/// The parts of a text item that a text renderer reads.
-pub struct TextItem<'a> {
-    /// Item id as written in the document.
-    pub id: &'a str,
-    /// Position and size of the item on the page.
-    pub frame: &'a Frame,
-    /// Text style resolved for rendering.
-    pub style: &'a TextStyle,
-    /// Text body and optional embedded font.
-    pub data: &'a TextData,
-}
-
-impl Item {
-    /// A text view of the item, or `None` for the other six item types.
-    pub fn as_text(&self) -> Option<TextItem<'_>> {
-        match self {
-            Self::Text {
-                id,
-                frame,
-                style,
-                data,
-            } => Some(TextItem {
-                id,
-                frame,
-                style,
-                data,
-            }),
-            _ => None,
-        }
-    }
-}
-
 /// A rectangle relative to the top-left corner of the page, in millimetres.
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export_to = "types.ts"))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]

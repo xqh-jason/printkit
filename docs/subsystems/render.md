@@ -32,7 +32,7 @@ Owner paths: `crates/render`, `crates/barcode`.
 
 | Path | Behaviour |
 |---|---|
-| `crates/render/src/html.rs` | `render_document`, page/frame/item emission, print CSS |
+| `crates/render/src/html.rs` | `render_document_with_heights` (public), page/frame/item emission, print CSS |
 | `crates/render/src/table.rs` | Table layout, column widths, row splitting |
 | `crates/render/src/sanitize.rs` | HTML and SVG allow-lists, attribute and URL filtering |
 | `crates/render/src/fonts.rs` | Font stack, subset reference, `RenderWarning` for missing glyphs |
@@ -65,6 +65,9 @@ covers the multi-page table case end to end.
 
 ## Change log
 
+- 2026-11-30: `to_html`, `render_document` and `render_document_with` became
+  test-only helpers; the engine and bench call
+  `render_document_with_heights` directly.
 - 2026-11-25: page created. Records the SVG-background decision: page
   backgrounds declared as SVG are emitted as inline vector markup, because
   WebKit's `createPDF` exported a data-URI `<img>` blank on a headless runner.

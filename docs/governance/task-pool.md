@@ -4,11 +4,18 @@ Ranked by value divided by risk. `Ready` means the call sites and tests are
 understood; `Decision` means a product or compatibility call is needed first.
 Every task names its evidence; a task without a caller analysis is not ready.
 
+## Done
+
+| ID | Round | Result |
+|---|---|---|
+| T1 | `6ea0652` | One HTTP error envelope; `E_CONFIG` in `ErrorCode::ALL`; gate 19 |
+| T2 | `cb2ccf2` | Gate 5e and SDK/desktop CI checks for generated bindings and size |
+| T3 | 2026-11-30 | Removed dead/shallow public API; test-only helpers are `cfg(test)` |
+
 ## Ready
 
 | ID | Priority | Finding | Evidence | Next move |
 |---|---|---|---|---|
-| T3 | P1 | Dead or shallow public API in `core`, `pdf`, `schema`, `render` | `TextItem`/`Item::as_text`, `PageSpec::paper_name`, `Validated::into_document`, `pdf::assemble`, `PdfDocument::append_content`, `schema::write_repository`, `render_document`/`render_document_with`; no workspace caller outside tests | Delete or narrow to `pub(crate)`; run `cargo check --workspace --all-targets` and rustdoc |
 | T4 | P1 | PDF knowledge duplicated inside `crates/pdf` | `preflight.rs` repeats `b"%PDF-"` instead of `lib.rs` `is_pdf`; `MAX_OBJECT_DEPTH = 64` in `concat.rs`, `merge.rs`, `preflight.rs`; four inline `/Encrypt` checks | One `is_pdf`, one depth constant, one `is_encrypted` predicate; keep the error mapping per caller |
 | T5 | P1 | Environment variables bypass `config.rs` | `PRINTKIT_ALLOW_PRIVATE_FETCH` (`cmd/mod.rs`), `PRINTKIT_RECORDS_SWEEP_SECS` (`cmd/serve.rs`), `PRINTKIT_PLUGIN_LEASE_TTL_SECS` (`service/plugins.rs`), `PRINTKIT_WS_IDLE_SECS` (`service/ws.rs`); `HOME`/`LOCALAPPDATA`/`XDG_DATA_HOME` bypass `ConfigEnv` | Add one `env` module listing every variable and its scope; a gate rejects a raw `PRINTKIT_*` read outside it; document test-only knobs |
 | T6 | P1 | Two `exports/` path resolvers, rules already drifted | Write: `crates/engine/src/export_path.rs` (`resolve`); read: `apps/printkit/src/service/exports.rs` (`resolve_export_file`, single percent-decode, trailing-dot refusal) | One resolver with `Mode::{Write,Read}`, exposed through `facade`; preserve the read-side filename semantics and its tests |
