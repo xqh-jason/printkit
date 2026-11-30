@@ -15,12 +15,12 @@ Every task names its evidence; a task without a caller analysis is not ready.
 | T5 | 2026-11-30 | `env.rs` registry; gate 20; `docs/environment.md`; C25 |
 | T7 | 2026-11-30 | `time_range.rs`; one UTC date/RFC 3339 bound for logs, stats, records |
 | T6 | 2026-11-30 | `ExportMode::{Write,Read}`; service delegates to the engine; ADR 0004 |
+| T12 | 2026-11-30 | `event_sink` factory; service keeps only the gate and rotation |
 
 ## Ready
 
 | ID | Priority | Finding | Evidence | Next move |
 |---|---|---|---|---|
-| T12 | P2 | Trace sink construction duplicated | CLI `cmd/mod.rs` `sink_for`; service `cmd/serve.rs` `JsonlSink::with_retention_opts` + `GatedSink` | One factory that takes rotation and the observability gate; one-shot CLI keeps `RotateOnOpen::No` |
 | T14 | P2 | Gate 18 ignores page-relative paths; gates 12/13 skip `plugins/*` | `scripts/check-design-pages.py` only accepts tokens starting with a root; `gates.sh` 12/13 iterate `crates/*` and `apps/*` only | Resolve a relative token against the page's owner paths; include `plugins/*/Cargo.toml` in the manifest and license checks |
 
 ## Decision needed

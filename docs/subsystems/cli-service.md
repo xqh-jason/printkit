@@ -36,6 +36,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 |---|---|
 | `apps/printkit/src/main.rs` | Argument parsing, dispatch, exit codes |
 | `apps/printkit/src/cmd/*.rs` | One module per subcommand |
+| `apps/printkit/src/cmd/mod.rs` | `event_sink` factory shared by one-shot commands and `serve` |
 | `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
 | `apps/printkit/src/env.rs` | Every `PRINTKIT_*` name the binary reads; debug-only seconds knobs |
 | `apps/printkit/src/time_range.rs` | `YYYY-MM-DD`/RFC 3339 bounds shared by logs, stats and records |
@@ -90,6 +91,9 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: one `event_sink` factory replaced the CLI and service sink
+  construction; the service still creates a real JSONL sink while
+  observability is off so enabling it later starts writing.
 - 2026-11-30: export reads call the engine resolver in `Read` mode; the
   service keeps only the single percent-decode at the HTTP boundary.
 - 2026-11-30: `time_range.rs` replaced the three date-bound parsers; date-only

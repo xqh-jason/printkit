@@ -204,7 +204,31 @@ Evidence:
   (export capability URL, escape refused with `E_SCHEMA`).
 - Not run: `scripts/gates.sh` end to end.
 
+## Round 8 — one event-sink factory — 2026-11-30
+
+The one-shot CLI and `serve` each decided the log level, logs directory,
+retention and `NullSink` fallback; the service additionally chose rotation and
+the plugin gate. A factory in `cmd/mod.rs` now owns the sink construction; the
+service keeps the one thing the CLI does not need: `GatedSink` and
+`RotateOnOpen::No` while observability is off.
+
+Landed:
+
+- `event_sink(config, create_events, rotate)` is the only constructor of
+  `JsonlSink`/`NullSink`; `sink_for` is the one-shot wrapper.
+- `serve` passes `create_events = true` even while the plugin is off, so a
+  later enable writes into the same sink; the gate drops events until then.
+
+Evidence:
+
+- `cargo test -p printkit --all-features`: **143 passed** (1 suite).
+- `cargo clippy -p printkit --all-features --all-targets -- -D warnings`: clean.
+- `PRINTKIT_BIN=…/target/debug/printkit bash tests/scripts/plugins_jsonl_retention.sh`:
+  OK (off startup writes/rotates nothing; on resumes with a larger unique
+  sequence).
+- Not run: `scripts/gates.sh` end to end.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: trace sink
-factory, gate 18 relative-path resolution, and the decisions in the pool.
+See [`task-pool.md`](task-pool.md). High-confidence next work: gate 18
+relative-path resolution and the decisions in the pool.

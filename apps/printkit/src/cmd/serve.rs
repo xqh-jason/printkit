@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use clap::Args;
-use printkit_facade::{self as facade, FetchPolicy, JsonlSink, NullSink, RotateOnOpen, Sink};
+use printkit_facade::{self as facade, FetchPolicy, RotateOnOpen, Sink};
 use printkit_store::Store;
 use salvo::catcher::Catcher;
 use salvo::prelude::*;
@@ -199,22 +199,12 @@ pub(crate) fn build(config: AppConfig) -> Result<Arc<AppState>, Failure> {
     }
     let doctor_report = crate::cmd::doctor::report(&config)?;
 
-    let level = config.log.level.value;
-    let base: Arc<dyn Sink> = if level.writes_events() {
-        let rotate = if plugins.active("observability") {
-            RotateOnOpen::Yes
-        } else {
-            RotateOnOpen::No
-        };
-        Arc::new(JsonlSink::with_retention_opts(
-            facade::logs_dir(&data_dir),
-            level,
-            config.log.retention_days.value,
-            rotate,
-        ))
+    let rotate = if plugins.active("observability") {
+        RotateOnOpen::Yes
     } else {
-        Arc::new(NullSink)
+        RotateOnOpen::No
     };
+    let base = super::event_sink(&config, true, rotate);
     let sink: Arc<dyn Sink> = Arc::new(GatedSink::new(base, plugins.observability_gate()));
     let fetch = FetchPolicy {
         timeout_ms: config.fetch.timeout_ms.value,

@@ -50,20 +50,35 @@ pub(crate) fn usage_recorder(config: &AppConfig) -> Option<facade::UsageRecorder
     }
 }
 
-/// The sink a one-shot CLI command writes through.
+/// The event sink shared by one-shot commands and the service.
 ///
-/// Observability off means `NullSink`: no JSONL, no seed, no rotation. A
-/// one-shot process has no log continuation to protect.
-pub(crate) fn sink_for(config: &AppConfig, observability: bool) -> Box<dyn facade::Sink> {
-    if observability && config.log.level.value.writes_events() {
-        Box::new(facade::JsonlSink::with_retention(
+/// `create_events == false` means `NullSink`: no JSONL, no seed, no rotation.
+/// The service passes `true` even while observability is disabled, so enabling
+/// the plugin later starts writing into the same sink instead of a null one.
+pub(crate) fn event_sink(
+    config: &AppConfig,
+    create_events: bool,
+    rotate: facade::RotateOnOpen,
+) -> std::sync::Arc<dyn facade::Sink> {
+    if create_events && config.log.level.value.writes_events() {
+        std::sync::Arc::new(facade::JsonlSink::with_retention_opts(
             facade::logs_dir(&config.data_dir.value),
             config.log.level.value,
             config.log.retention_days.value,
+            rotate,
         ))
     } else {
-        Box::new(facade::NullSink)
+        std::sync::Arc::new(facade::NullSink)
     }
+}
+
+/// The sink a one-shot CLI command writes through. A one-shot process has no
+/// log continuation to protect, so observability off means no JSONL at all.
+pub(crate) fn sink_for(
+    config: &AppConfig,
+    observability: bool,
+) -> std::sync::Arc<dyn facade::Sink> {
+    event_sink(config, observability, facade::RotateOnOpen::Yes)
 }
 
 /// Whether a plugin is active in the on-disk `plugins.toml`.
