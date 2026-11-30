@@ -164,24 +164,9 @@ fn print_text(event: &facade::TraceEvent) {
     );
 }
 
-/// `YYYY-MM-DD`, without pulling in the `time` macro feature.
-fn parse_date(raw: &str) -> Option<time::Date> {
-    let mut parts = raw.split('-');
-    let year: i32 = parts.next()?.parse().ok()?;
-    let month: u8 = parts.next()?.parse().ok()?;
-    let day: u8 = parts.next()?.parse().ok()?;
-    if parts.next().is_some() || raw.len() != 10 {
-        return None;
-    }
-    time::Date::from_calendar_date(year, time::Month::try_from(month).ok()?, day).ok()
-}
-
 /// `30s`, `10m`, `1h`, `7d`, an RFC 3339 timestamp, or `YYYY-MM-DD`.
 fn parse_since(raw: &str) -> Result<OffsetDateTime, Failure> {
-    if let Some(date) = parse_date(raw) {
-        return Ok(date.midnight().assume_utc());
-    }
-    if let Ok(value) = OffsetDateTime::parse(raw, &time::format_description::well_known::Rfc3339) {
+    if let Ok(value) = crate::time_range::parse_bound(raw, false) {
         return Ok(value);
     }
     Ok(OffsetDateTime::now_utc() - parse_window(raw)?)

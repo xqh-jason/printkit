@@ -38,6 +38,7 @@ Owner paths: `apps/printkit`, `crates/facade`.
 | `apps/printkit/src/cmd/*.rs` | One module per subcommand |
 | `apps/printkit/src/config.rs` | `AppConfig`, source precedence, `config` subcommand |
 | `apps/printkit/src/env.rs` | Every `PRINTKIT_*` name the binary reads; debug-only seconds knobs |
+| `apps/printkit/src/time_range.rs` | `YYYY-MM-DD`/RFC 3339 bounds shared by logs, stats and records |
 | `apps/printkit/src/service/error.rs` | The one HTTP error envelope; status↔code tables and wire-code parsing |
 | `apps/printkit/src/service/mod.rs` | `AppState`, router, wiring of store/engine/trace |
 | `apps/printkit/src/service/ws.rs` | Frame handling, dispatch to engine methods, job events |
@@ -88,6 +89,8 @@ internals. When a subcommand's behaviour changes, update both pages.
 
 ## Change log
 
+- 2026-11-30: `time_range.rs` replaced the three date-bound parsers; date-only
+  bounds stay UTC midnight and an upper bound still includes the whole day.
 - 2026-11-30: added `env.rs` as the one environment registry; the four
   debug-only knobs and the platform home variables now use it.
 - 2026-11-30: `service/error.rs` became the only HTTP error envelope; the

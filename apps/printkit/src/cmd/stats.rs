@@ -6,7 +6,6 @@
 use clap::Args;
 use printkit_store::{RecordFilter, StatsBucket, StatsGroup, StatsQuery, Store};
 use serde::Serialize;
-use time::Date;
 
 use crate::config::{AppConfig, CliOverrides};
 use crate::error::Failure;
@@ -112,35 +111,12 @@ fn bucket(value: StatsBucket) -> Bucket {
     }
 }
 
-fn parse_date(raw: &str) -> Option<Date> {
-    let mut parts = raw.split('-');
-    let year: i32 = parts.next()?.parse().ok()?;
-    let month: u8 = parts.next()?.parse().ok()?;
-    let day: u8 = parts.next()?.parse().ok()?;
-    if parts.next().is_some() || raw.len() != 10 {
-        return None;
-    }
-    Date::from_calendar_date(year, time::Month::try_from(month).ok()?, day).ok()
-}
-
 /// A date bound becomes midnight; an upper date bound becomes the next
 /// midnight, so `--to 2026-11-08` includes that whole day.
 fn parse_bound(value: &str, end_of_day: bool) -> Result<String, Failure> {
-    if let Some(date) = parse_date(value) {
-        let midnight = date.midnight().assume_utc();
-        let bound = if end_of_day {
-            midnight + time::Duration::days(1)
-        } else {
-            midnight
-        };
-        return bound
-            .format(&time::format_description::well_known::Rfc3339)
-            .map_err(|error| Failure::usage(format!("invalid date {value}: {error}")));
-    }
-    if time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339).is_ok() {
-        return Ok(value.to_owned());
-    }
-    Err(Failure::usage(format!(
-        "expected YYYY-MM-DD or an RFC 3339 timestamp: {value}"
-    )))
+    let bound = crate::time_range::parse_bound(value, end_of_day)
+        .map_err(|error| Failure::usage(format!("{error}: {value}")))?;
+    bound
+        .format(&time::format_description::well_known::Rfc3339)
+        .map_err(|error| Failure::usage(format!("invalid date {value}: {error}")))
 }

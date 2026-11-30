@@ -151,8 +151,32 @@ Evidence:
 - Gate 20 grep: no literal outside `env.rs`; gate 18 and CJK scan: OK.
 - Not run: `scripts/gates.sh` end to end (gate 20 was run as its exact snippet).
 
+## Round 6 — one date-bound parser — 2026-11-30
+
+`logs.rs`, `stats.rs` and `service/observability.rs` each parsed
+`YYYY-MM-DD`/RFC 3339 with its own helper; `stats` could overflow on
+`--to 9999-12-31` because it added a day unchecked.
+
+Landed:
+
+- `apps/printkit/src/time_range.rs` owns `parse_date`, `parse_bound` and a
+  typed `BoundError` (`Invalid` / `OutOfBounds`).
+- `logs` keeps its relative-window parser but uses the shared bound first.
+- `stats` formats the parsed instant back to RFC 3339 and maps both errors to a
+  usage failure.
+- `observability` maps the same errors to `E_PROTOCOL`; the "date is out of
+  bounds" message is preserved without an unchecked add.
+
+Evidence:
+
+- `cargo test -p printkit --all-features`: **143 passed** (1 suite), including
+  four new `time_range` tests (date-only, whole-day upper bound, RFC 3339 with
+  an offset, malformed/out-of-range).
+- `cargo clippy -p printkit --all-features --all-targets -- -D warnings`: clean.
+- Not run: `stats --from/--to` end to end; the unit tests cover the parse and
+  the store compares through `julianday`.
+
 ## Open rounds
 
-See [`task-pool.md`](task-pool.md). High-confidence next work: date-range
-parser consolidation, export-path resolver unification, trace sink factory,
-gate 18 relative-path resolution.
+See [`task-pool.md`](task-pool.md). High-confidence next work: export-path
+resolver unification, trace sink factory, gate 18 relative-path resolution.

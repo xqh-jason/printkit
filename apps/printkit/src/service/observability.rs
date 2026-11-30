@@ -23,7 +23,7 @@ use salvo::http::{HeaderValue, StatusCode};
 use salvo::prelude::*;
 use serde_json::{Value, json};
 use time::format_description::well_known::Rfc3339;
-use time::{Date, Duration, OffsetDateTime};
+use time::{Duration, OffsetDateTime};
 use tokio::sync::mpsc::Sender;
 use tokio::sync::mpsc::error::TrySendError;
 
@@ -284,22 +284,14 @@ fn export_range(
 /// Accept RFC 3339 and `YYYY-MM-DD`. A date-only upper bound covers the whole
 /// day, matching what a human means by "up to the 7th".
 fn parse_bound(value: &str, end_of_day: bool) -> Result<OffsetDateTime, ObservabilityError> {
-    if let Ok(parsed) = OffsetDateTime::parse(value, &Rfc3339) {
-        return Ok(parsed);
-    }
-    let date = Date::parse(
-        value,
-        time::macros::format_description!("[year]-[month]-[day]"),
-    )
-    .map_err(|_| ObservabilityError::new(ErrorCode::Protocol, format!("invalid date: {value}")))?;
-    let midnight = date.midnight().assume_utc();
-    if end_of_day {
-        midnight.checked_add(Duration::days(1)).ok_or_else(|| {
+    crate::time_range::parse_bound(value, end_of_day).map_err(|error| match error {
+        crate::time_range::BoundError::Invalid => {
+            ObservabilityError::new(ErrorCode::Protocol, format!("invalid date: {value}"))
+        }
+        crate::time_range::BoundError::OutOfBounds => {
             ObservabilityError::new(ErrorCode::Protocol, "date is out of bounds".to_owned())
-        })
-    } else {
-        Ok(midnight)
-    }
+        }
+    })
 }
 
 pub(crate) fn purge_exports(dir: &std::path::Path, ttl_hours: u16) {

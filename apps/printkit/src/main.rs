@@ -11,6 +11,7 @@ mod env;
 mod error;
 #[cfg(feature = "serve")]
 mod service;
+mod time_range;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
