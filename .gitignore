@@ -22,3 +22,6 @@ evidence/
 
 # Package-manager caches in every workspace, not only apps/desktop and sdk-ts.
 **/node_modules/
+
+# Agent worktrees
+/.worktrees/
