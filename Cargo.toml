@@ -50,7 +50,7 @@ criterion = "0.8"
 base64 = "0.23"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-lopdf = "0.47"
+lopdf = "0.48"
 flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # TypeScript bindings for the published contracts. Optional everywhere: a
